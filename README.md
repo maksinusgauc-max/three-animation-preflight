@@ -63,6 +63,16 @@ if (!report.ok) throw new Error(JSON.stringify(report.hits[0]));
 - `tolerance` defaults to 0.004 in local collider units; `maxHits` limits reported hits, not the entire scan.
 - Reports include `ok`, `framesChecked`, `truncated`, and `hits`. A hit includes `frame`, `time` in seconds, `actor`, `collider`, and `triangle`.
 
+## Check characters against each other
+
+Set `actorPairs: true` and register at least two actors. You can use it by itself (no static colliders) or in addition to the doorway check. Pair checks use conservative world-space boxes per visible mesh, after applying the current skin/morph pose. With `pairClearance: 0.02`, a pair of parts closer than 0.02 world units is flagged. This can deliberately report a near miss rather than allow clipping.
+
+```sh
+node bin/preflight.mjs examples/actors-crossing.mjs --json
+```
+
+Set `substeps: 4` to sample four poses per video frame at the chosen FPS; the scan includes the exact clip end. Fractional frame numbers (e.g. 52.5) indicate in-between samples. `framesChecked` counts all sampled poses. Actor-pair hits add `type: "actor-pair"`, `otherActor`, `parts` and `gap`.
+
 ## Limits
 
-This is a **sampled check**, not a physics engine. A hit between sample times may be missed. It checks actor mesh triangles against designated boxes, not arbitrary prop meshes, character self-intersection, or collisions with unregistered objects. It does not detect a box completely enclosed by a larger actor mesh when no actor triangle enters it. The scan changes the scene pose; reset it before reusing the same instance for rendering.
+This is a **sampled check**, not a physics engine. A hit between sample times may be missed. It checks actor mesh triangles against designated static boxes, not arbitrary prop meshes or collisions with unregistered objects. Actor-pair mode conservatively checks world-space bounds for each mesh; it is not exact triangle–triangle collision and does not check self-intersection. A static box completely enclosed by a larger actor mesh can be missed when no actor triangle enters it. The scan changes the scene pose; reset it before reusing the same instance for rendering.

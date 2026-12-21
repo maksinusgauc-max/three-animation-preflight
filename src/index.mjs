@@ -1,3 +1,5 @@
+import { actorPairClearance } from './actor-pairs.mjs';
+export { actorPairClearance } from './actor-pairs.mjs';
 import {Box3, Matrix4, Triangle, Vector3} from 'three';
 
 const FRAME_LIMIT = 1_000_000;
@@ -91,19 +93,25 @@ function firstTriangle(mesh, collider, tri) {
  * Frame 0 and the exact terminal instant are each checked once; all elapsed times are seconds.
  * One intersecting triangle is reported per actor/collider/sample, not intersection depth or full containment.
  */
-export function scanAnimation({scene,actors,colliders,sample,duration,fps=24,tolerance=.004,maxHits=100}={}) {
+export function scanAnimation({scene,actors,colliders=[],sample,duration,fps=24,tolerance=.004,maxHits=100,actorPairs=false,pairClearance=.02,substeps=1}={}) {
   invariant(scene?.isObject3D, 'scene must be an Object3D');
   invariant(typeof sample==='function','sample must be a synchronous function');
   invariant(Number.isFinite(duration)&&duration>=0,'duration must be finite and non-negative');
   invariant(Number.isFinite(fps)&&fps>0,'fps must be finite and positive');
   invariant(Number.isFinite(tolerance)&&tolerance>=0,'tolerance must be finite and non-negative');
   invariant(Number.isSafeInteger(maxHits)&&maxHits>0,'maxHits must be a positive safe integer');
-  const sequenceSize=duration*fps, nearest=Math.round(sequenceSize);
+  invariant(typeof actorPairs==='boolean','actorPairs must be a boolean');
+  invariant(Number.isFinite(pairClearance)&&pairClearance>=0,'pairClearance must be finite and non-negative');
+  invariant(Number.isSafeInteger(substeps)&&substeps>=1&&substeps<=32,'substeps must be an integer from 1 to 32');
+  const samplesPerSecond=fps*substeps;
+  const sequenceSize=duration*samplesPerSecond, nearest=Math.round(sequenceSize);
   const finalIndex=sequenceSize>0 && nearest===0?1:Math.abs(sequenceSize-nearest)<1e-10?nearest:Math.ceil(sequenceSize);
   invariant(Number.isSafeInteger(finalIndex)&&finalIndex<FRAME_LIMIT,`frame count must not exceed ${FRAME_LIMIT}`);
 
   const moving=named(actors,'actors',x=>x?.isObject3D);
-  const solids=named(colliders,'colliders',x=>x?.isMesh&&!x.isSkinnedMesh&&!x.isInstancedMesh&&!x.isBatchedMesh);
+  const solids=Array.isArray(colliders)&&colliders.length===0?[]:named(colliders,'colliders',x=>x?.isMesh&&!x.isSkinnedMesh&&!x.isInstancedMesh&&!x.isBatchedMesh);
+  invariant(!actorPairs||moving.length>=2,'actorPairs requires at least two actors');
+  invariant(solids.length>0||actorPairs,'provide colliders or enable actorPairs');
   for(const x of [...moving,...solids])invariant(ancestorScene(scene,x.object),`"${x.name}" must be a descendant of scene (or scene itself)`);
   for(const actor of moving){
     invariant(!solids.some(c=>ancestorScene(actor.object,c.object)),`Actor "${actor.name}" must not contain its own collider`);
@@ -114,18 +122,25 @@ export function scanAnimation({scene,actors,colliders,sample,duration,fps=24,tol
   for(const collider of solids)collider.localBox=boxOf(collider.object,collider.name,tolerance);
   const tri=new Triangle(), scratch=new Vector3(), hits=[];
   let truncated=false;
-  for(let frame=0;frame<=finalIndex;frame++){
-    const time=frame===finalIndex?duration:frame/fps;
+  for(let index=0;index<=finalIndex;index++){
+    const frame=index/substeps;
+    const time=index===finalIndex?duration:index/samplesPerSecond;
     const returned=sample(time,frame);
     invariant(!returned||typeof returned.then!=='function','sample must be synchronous');
     worldMatrices(scene);
+    if(actorPairs){
+      for(const hit of actorPairClearance(moving,pairClearance).hits){
+        if(hits.length<maxHits)hits.push({frame,time,...hit,collider:hit.otherActor,type:'actor-pair'});
+        else truncated=true;
+      }
+    }
     for(const collider of solids) {
       const matrix=collider.object.matrixWorld;
       invariant(matrix.elements.every(Number.isFinite)&&matrix.determinant()!==0,`Collider "${collider.name}" has an invalid world transform at frame ${frame}`);
       collider.worldBox=collider.localBox.clone().applyMatrix4(matrix);
       collider.inverse=new Matrix4().copy(matrix).invert();
     }
-    for(const actor of moving) {
+    for(const actor of (solids.length?moving:[])) {
       const meshes=getMeshes(actor.object).map(m=>meshSnapshot(m,scratch));
       for(const collider of solids){
         for(const mesh of meshes) {

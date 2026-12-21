@@ -1,0 +1,41 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="color-scheme" content="dark">
+<title>Three Animation Preflight · Doorway demo</title>
+<link rel="stylesheet" href="./style.css">
+<script type="importmap">{"imports":{"three":"../node_modules/three/build/three.module.js"}}</script>
+</head>
+<body>
+<main>
+  <header class="intro">
+    <p class="eyebrow"><span></span> ANIMATION QA / THREE.JS</p>
+    <h1>Catch the collision.<br><em>Before the render.</em></h1>
+    <p class="lead">One doorway, two trajectories. Both clips use the same mesh and colliders. Scrub to the failing frame to see exactly where the first path goes wrong.</p>
+  </header>
+  <div class="scenes">
+    <section class="card" aria-labelledby="broken-heading">
+      <div class="label"><h2 id="broken-heading">01 / Collision</h2><span id="broken-badge" class="badge">Checking…</span></div>
+      <div class="viewport" id="broken" aria-label="Broken doorway animation"></div>
+      <p class="report" id="broken-report"></p>
+    </section>
+    <section class="card" aria-labelledby="clean-heading">
+      <div class="label"><h2 id="clean-heading">02 / Corrected</h2><span id="clean-badge" class="badge">Checking…</span></div>
+      <div class="viewport" id="clean" aria-label="Corrected doorway animation"></div>
+      <p class="report" id="clean-report"></p>
+    </section>
+  </div>
+  <section class="controls" aria-label="Playback">
+    <button type="button" id="play" title="Play or pause both previews">Pause</button>
+    <button type="button" id="jump">First collision</button>
+    <label><span class="sr">Timeline</span><input type="range" id="time" min="0" max="3" value="0" step="0.001"></label>
+    <output id="clock" for="time">0.00 s</output>
+  </section>
+  <p id="notice" role="alert" hidden></p>
+  <p class="footnote">Colors mark preflight results on the sampled frame. Floor contacts are allowed in this demo; the three marked doorway pieces are the configured colliders.</p>
+</main>
+<script type="module" src="./view.mjs"></script>
+</body>
+</html>

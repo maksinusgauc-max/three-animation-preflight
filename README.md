@@ -4,7 +4,9 @@
 
 Scan a Three.js animation at sampled poses. Get the first bad frame, timestamp and names of the colliding objects; fail a render or export pipeline before wasting time on bad footage.
 
-[MIT license](LICENSE)
+[Try the interactive demo](https://maksinusgauc-max.github.io/three-animation-preflight/) · [MIT license](LICENSE)
+
+The demo uses WebGL when available, with an interactive top-down fallback for browsers without WebGL.
 
 ![Actual preflight comparison: the broken doorway fails at frame 31, the corrected trajectory passes all 73 sampled poses](demo/preview.gif)
 

@@ -5,8 +5,10 @@ import makeClean from '../examples/door.mjs';
 
 const byId = (id) => document.getElementById(id);
 const views = [];
-let playing = true;
+let playing = false;
 let elapsed = 0;
+let frameIndex = -1;
+let fps = 24;
 let previous;
 let firstTime;
 let duration = 3;
@@ -40,9 +42,11 @@ function view(id, fixture) {
   status.textContent = report.ok ? 'PASS' : 'FAIL';
   status.classList.add(report.ok ? 'pass' : 'fail');
   const first = report.hits[0];
+  fps = config.fps;
+  byId(id + '-report-title').textContent = first ? `First hit · Frame ${first.frame}` : 'All samples clear';
   byId(id + '-report').textContent = first
-    ? `Frame ${first.frame}  /  ${first.time.toFixed(3)} s  /  ${first.actor} × ${first.collider}`
-    : `${report.framesChecked} frames checked  /  no collisions`;
+    ? `${first.actor} × ${first.collider} · ${first.time.toFixed(3)} s`
+    : `${report.framesChecked} frames checked · 0 hits`;
   const highlights = config.colliders.map(({ name, object }) => {
     object.material = object.material.clone();
     return { name, object };
@@ -73,13 +77,41 @@ function view(id, fixture) {
 }
 
 function draw(t) {
-  for (const v of views) v.update(t);
-  byId('time').value = elapsed.toFixed(3);
-  byId('clock').value = elapsed.toFixed(2) + ' s';
+  const frame = Math.min(Math.round(duration * fps), Math.round(t * fps));
+  if (frame === frameIndex) return;
+  frameIndex = frame;
+  const time = frame / fps;
+  for (const v of views) v.update(time);
+  byId('time').value = String(frame);
+  byId('time').setAttribute('aria-valuetext', `Frame ${frame}, ${time.toFixed(3)} seconds`);
+  byId('clock').value = `Frame ${frame} · ${time.toFixed(3)} s`;
+  const hits = views[0].report.hits.filter(h => h.frame === frame);
+  const status = byId('frame-status');
+  status.classList.toggle('hit', hits.length > 0);
+  status.textContent = hits.length
+    ? `✕ Frame ${frame}: ${hits.map(h => `${h.actor} intersects ${h.collider}`).join('; ')}`
+    : `✓ Frame ${frame}: no sampled collision in either path.`;
+  status.setAttribute('aria-live', playing ? 'off' : 'polite');
+}
+function hitTrack(report) {
+  const frames = [...new Set(report.hits.map(h => h.frame))];
+  const max = report.framesChecked - 1;
+  byId('sample-count').textContent = `${report.framesChecked} per path @ ${fps} FPS`;
+  byId('time').max = String(max);
+  let group;
+  for (const frame of frames) {
+    if (!group || frame > group.end + 1) {
+      group = {start:frame,end:frame, element:document.createElement('span')};
+      byId('hit-track').append(group.element);
+    } else group.end = frame;
+    group.element.style.left = `${Math.max(0, (group.start - .5) / max * 100)}%`;
+    group.element.style.width = `${Math.min(100 - parseFloat(group.element.style.left), (group.end - group.start + 1) / max * 100)}%`;
+  }
 }
 function setPlaying(state) {
   playing = state;
   byId('play').textContent = state ? 'Pause' : 'Play';
+  byId('play').setAttribute('aria-pressed', String(state));
 }
 function animate(now) {
   if (playing && previous !== undefined) {
@@ -93,13 +125,12 @@ try {
   firstTime = view('broken', makeBroken)?.time;
   view('clean', makeClean);
   byId('jump').disabled = firstTime === undefined;
-  if (matchMedia('(prefers-reduced-motion: reduce)').matches) {
-    elapsed = firstTime ?? 0;
-    setPlaying(false);
-  }
+  hitTrack(views[0].report);
+  elapsed = firstTime ?? 0;
+  setPlaying(false);
   byId('play').onclick = () => setPlaying(!playing);
   byId('jump').onclick = () => { setPlaying(false); elapsed = firstTime; draw(elapsed); };
-  byId('time').oninput = (e) => { setPlaying(false); elapsed = Number(e.target.value); draw(elapsed); };
+  byId('time').oninput = (e) => { setPlaying(false); elapsed = Number(e.target.value) / fps; draw(elapsed); };
   window.preflightDemo = {
     reports: views.map((v) => v.report),
     seek(time) { setPlaying(false); elapsed = Math.max(0, Math.min(duration, time)); draw(elapsed); },

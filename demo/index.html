@@ -4,37 +4,42 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <meta name="color-scheme" content="dark">
-<title>Three Animation Preflight · Doorway demo</title>
+<meta name="description" content="Interactive collision detection for Three.js animations. Compare a colliding and corrected motion, sample exact frames and inspect the real preflight report.">
+<title>Three Animation Preflight · Interactive demo</title>
 <link rel="stylesheet" href="./style.css">
 <script type="importmap">{"imports":{"three":"../node_modules/three/build/three.module.js"}}</script>
 </head>
 <body>
 <main>
-  <header class="intro">
-    <p class="eyebrow"><span></span> ANIMATION QA / THREE.JS</p>
-    <h1>Catch the collision.<br><em>Before the render.</em></h1>
-    <p class="lead">One doorway, two trajectories. Both clips use the same mesh and colliders. Scrub to the failing frame to see exactly where the first path goes wrong.</p>
-  </header>
-  <div class="scenes">
-    <section class="card" aria-labelledby="broken-heading">
-      <div class="label"><h2 id="broken-heading">01 / Collision</h2><span id="broken-badge" class="badge">Checking…</span></div>
-      <div class="viewport" id="broken" aria-label="Broken doorway animation"></div>
-      <p class="report" id="broken-report"></p>
-    </section>
-    <section class="card" aria-labelledby="clean-heading">
-      <div class="label"><h2 id="clean-heading">02 / Corrected</h2><span id="clean-badge" class="badge">Checking…</span></div>
-      <div class="viewport" id="clean" aria-label="Corrected doorway animation"></div>
-      <p class="report" id="clean-report"></p>
-    </section>
-  </div>
-  <section class="controls" aria-label="Playback">
-    <button type="button" id="play" title="Play or pause both previews">Pause</button>
-    <button type="button" id="jump">First collision</button>
-    <label><span class="sr">Timeline</span><input type="range" id="time" min="0" max="3" value="0" step="0.001"></label>
-    <output id="clock" for="time">0.00 s</output>
+<header class="intro">
+  <nav class="eyebrow"><span class="dot"></span> THREE ANIMATION PREFLIGHT <a href="https://github.com/maksinusgauc-max/three-animation-preflight">View source ↗</a></nav>
+  <h1>Find the bad frame.<br><em>Before the render.</em></h1>
+  <p class="lead">Same character. Same doorway. Two paths, checked by the real scanner. Scrub the timeline to see where the left animation intersects a wall.</p>
+</header>
+<div class="scenes">
+  <section class="card broken-card" aria-labelledby="broken-heading">
+    <div class="label"><h2 id="broken-heading"><small>01</small> Collision path</h2><span id="broken-badge" class="badge">Checking…</span></div>
+    <div class="viewport" id="broken" aria-label="Broken doorway animation"><span class="scene-label">UNSAFE PATH</span></div>
+    <div class="report"><span class="report-title" id="broken-report-title"></span><span id="broken-report"></span></div>
   </section>
-  <p id="notice" role="alert" hidden></p>
-  <p class="footnote">Colors mark preflight results on the sampled frame. Floor contacts are allowed in this demo; the three marked doorway pieces are the configured colliders.</p>
+  <section class="card clean-card" aria-labelledby="clean-heading">
+    <div class="label"><h2 id="clean-heading"><small>02</small> Corrected path</h2><span id="clean-badge" class="badge">Checking…</span></div>
+    <div class="viewport" id="clean" aria-label="Corrected doorway animation"><span class="scene-label">CLEAR PATH</span></div>
+    <div class="report"><span class="report-title" id="clean-report-title"></span><span id="clean-report"></span></div>
+  </section>
+</div>
+<section class="controls" aria-label="Playback and frame inspector">
+  <div class="controls-top">
+    <div><button type="button" class="primary" id="play" aria-pressed="false">Play</button> <button type="button" id="jump">First collision</button></div>
+    <output id="clock" for="time">Frame 0 · 0.000 s</output>
+  </div>
+  <label for="time" class="timeline-label">Sampled frames · <span id="sample-count">–</span></label>
+  <div id="timeline-wrap"><div id="hit-track" aria-hidden="true"></div><input type="range" id="time" min="0" max="72" value="0" step="1" aria-label="Frame scrubber"></div>
+  <div class="timeline-legend"><span>0 s</span><span><i></i> Collision samples</span><span>3 s</span></div>
+  <div class="frame-status" id="frame-status" role="status" aria-live="polite"></div>
+</section>
+<p id="notice" role="alert" hidden></p>
+<footer><span>Live results from <code>scanAnimation()</code>. Floor contacts are allowed; three doorway pieces are checked. Sampling is not continuous physics.</span><a href="https://github.com/maksinusgauc-max/three-animation-preflight#limits">Read limits</a></footer>
 </main>
 <script type="module" src="./view.mjs"></script>
 </body>

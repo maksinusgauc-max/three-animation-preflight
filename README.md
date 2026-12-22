@@ -1,25 +1,58 @@
 # Three.js Animation Preflight
 
-**Catch character-through-wall mistakes before you spend time rendering.** Scan a Three.js animation, get the first bad frame and the object pair, and block your export if the check fails.
+**Catch characters clipping through walls or each other before you render.**
 
-![Blocked and clear doorway compared side by side](demo/preview.gif)
+Scan a Three.js animation at sampled poses. Get the first bad frame, timestamp and names of the colliding objects; fail a render or export pipeline before wasting time on bad footage.
 
-## Try the doorway demo
+[MIT license](LICENSE)
 
-Requires Node.js 20+. From this repository:
+![Actual preflight comparison: the broken doorway fails at frame 31, the corrected trajectory passes all 73 sampled poses](demo/preview.gif)
+
+## Quickstart
+
+Requires Node.js 20+. Clone the repository and run these two examples:
 
 ```sh
+git clone https://github.com/maksinusgauc-max/three-animation-preflight.git
+cd three-animation-preflight
 npm ci
-npm test
-node bin/preflight.mjs examples/door.mjs
-node bin/preflight.mjs examples/door-broken.mjs
+node bin/preflight.mjs examples/door.mjs --json
+node bin/preflight.mjs examples/door-broken.mjs --json
 ```
 
-The open doorway passes. The blocked doorway reports a collision and exits with status 1. Add `--json` for a structured report. To see both paths, run `python3 -m http.server 8000` and open [the local demo](http://localhost:8000/demo/).
+The corrected doorway passes (exit 0; 73 sampled poses). The broken trajectory fails (exit 1). Its actual JSON report begins:
 
-## Check your scene
+```json
+{
+  "ok": false,
+  "framesChecked": 73,
+  "truncated": false,
+  "hits": [
+    {
+      "frame": 31,
+      "time": 1.2916666666666667,
+      "actor": "Courier",
+      "collider": "Right jamb",
+      "triangle": 0
+    }
+  ]
+}
+```
 
-Export a configuration from a trusted local JavaScript module. Keep the animation and export in separate steps; the scanner calls `sample` at fixed points and does not start your renderer.
+Only the first hit is shown here. The example reports 10 hits in total.
+
+## What it checks
+
+- Actor mesh triangles against explicitly registered box colliders (including transformed boxes).
+- Optional actor-to-actor checks, using conservative per-mesh bounds after skinning and morph targets.
+- Extra samples between render frames via `substeps`, including the exact end of a clip.
+- Human-readable or JSON reports; nonzero exit codes suitable for build scripts and render pipelines.
+
+The scanner does not need a browser, renderer or GPU. It executes trusted local scene modules as JavaScript.
+
+## Use it with your scene
+
+Keep pose sampling separate from rendering. Export a configuration with a deterministic `sample(time, frame)` function that sets the pose for a given timestamp.
 
 ```js
 // preflight.config.mjs
@@ -35,7 +68,7 @@ export default {
   actors: [{ name: 'actor', object: actor }],
   colliders: [{ name: 'wall', object: wall }],
   fps: 24,
-  duration: 2,               // seconds
+  duration: 2, // seconds
   sample(time) {
     actor.position.x = -2 + 2 * time;
   },
@@ -46,33 +79,44 @@ export default {
 node bin/preflight.mjs preflight.config.mjs --json
 ```
 
-The CLI runs your module as Node.js code; pass only modules you trust. Use `--fps 60` to sample at finer intervals. Exit codes: 0 = clear, 1 = collision, 2 = invalid input or runtime error. In a script, run your render command only if preflight exits successfully.
+The CLI exits `0` for clear, `1` for collisions and `2` for invalid input or runtime errors. Use `--fps 60` for finer sampling; your render command should run only on exit `0`.
 
-## API
+Or call the API directly:
 
 ```js
 import { scanAnimation } from './src/index.mjs';
 
 const report = scanAnimation(config);
 if (!report.ok) throw new Error(JSON.stringify(report.hits[0]));
+config.sample(0, 0); // reset before rendering
 ```
 
-- `sample(time, frame)` must set the pose for the given time; do not advance it by a fixed delta. The scan includes the exact end of the clip.
-- `actors` may be Three.js groups or meshes. Use meaningful names so reports are actionable.
-- `colliders` are explicit box meshes, not automatically inferred from the scenery. Model a doorway as two side colliders and a header, rather than a single wall box.
-- `tolerance` defaults to 0.004 in local collider units; `maxHits` limits reported hits, not the entire scan.
-- Reports include `ok`, `framesChecked`, `truncated`, and `hits`. A hit includes `frame`, `time` in seconds, `actor`, `collider`, and `triangle`.
+## Actor pairs and options
 
-## Check characters against each other
-
-Set `actorPairs: true` and register at least two actors. You can use it by itself (no static colliders) or in addition to the doorway check. Pair checks use conservative world-space boxes per visible mesh, after applying the current skin/morph pose. With `pairClearance: 0.02`, a pair of parts closer than 0.02 world units is flagged. This can deliberately report a near miss rather than allow clipping.
+Enable `actorPairs: true` and register at least two actors. This mode can run without static colliders. Set `pairClearance: 0.02` to also flag parts within 0.02 world units; intentionally conservative near-miss reporting is useful for animation checks.
 
 ```sh
 node bin/preflight.mjs examples/actors-crossing.mjs --json
 ```
 
-Set `substeps: 4` to sample four poses per video frame at the chosen FPS; the scan includes the exact clip end. Fractional frame numbers (e.g. 52.5) indicate in-between samples. `framesChecked` counts all sampled poses. Actor-pair hits add `type: "actor-pair"`, `otherActor`, `parts` and `gap`.
+- `actors`: named Three.js groups or meshes.
+- `colliders`: named box meshes. Model an opening as separate boxes for the jambs and lintel.
+- `substeps: 4`: sample four poses per render frame (fractional frame numbers identify in-between poses).
+- `tolerance`: defaults to 0.004 in local collider units.
+- `maxHits`: limits the number of hits returned, not the number of poses checked.
+- Pair hits include `type: "actor-pair"`, `otherActor`, `parts`, and `gap`.
 
 ## Limits
 
-This is a **sampled check**, not a physics engine. A hit between sample times may be missed. It checks actor mesh triangles against designated static boxes, not arbitrary prop meshes or collisions with unregistered objects. Actor-pair mode conservatively checks world-space bounds for each mesh; it is not exact triangle–triangle collision and does not check self-intersection. A static box completely enclosed by a larger actor mesh can be missed when no actor triangle enters it. The scan changes the scene pose; reset it before reusing the same instance for rendering.
+This is a **sampled collision checker**, not a physics engine or an automatic animation fixer. It can miss contacts between samples, unregistered objects, arbitrary non-box collider shapes, and a box fully enclosed by an actor with no mesh triangle entering the box. Actor-pair mode uses per-mesh bounds, not exact triangle-triangle or self-intersection checks; false positives are possible. Intentional contacts may need appropriate collider choices or tolerance. A scan changes the scene pose; reset before rendering.
+
+## Development
+
+```sh
+npm test
+python3 -m http.server 8000
+```
+
+Open [the local interactive demo](http://localhost:8000/demo/) to inspect broken and corrected trajectories side by side. Tests cover CLI exit codes, deformation, transforms, tolerance, actor pairs, and between-frame collisions.
+
+If you use Three.js to generate animations, feedback is welcome: [open an issue](https://github.com/maksinusgauc-max/three-animation-preflight/issues) with a reproducible example of a clipping problem you need to catch.

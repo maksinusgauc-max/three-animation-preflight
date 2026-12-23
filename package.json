@@ -1,6 +1,6 @@
 {
   "name": "three-animation-preflight",
-  "version": "0.2.0",
+  "version": "0.3.0",
   "description": "Catch Three.js animation collisions before exporting a render.",
   "type": "module",
   "exports": "./src/index.mjs",
@@ -8,7 +8,8 @@
     "three-animation-preflight": "./bin/preflight.mjs"
   },
   "scripts": {
-    "test": "node --test"
+    "test": "node --test",
+    "studio": "node studio/build.mjs"
   },
   "engines": {
     "node": ">=20"
@@ -21,7 +22,11 @@
     "bin",
     "examples",
     "demo",
-    "README.md"
+    "README.md",
+    "studio"
   ],
-  "license": "MIT"
+  "license": "MIT",
+  "devDependencies": {
+    "esbuild": "0.28.2"
+  }
 }

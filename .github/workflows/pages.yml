@@ -21,10 +21,12 @@ jobs:
           cache: npm
       - run: npm ci
       - run: npm test
+      - run: npm run studio
       - name: Assemble self-hosted demo
         run: |
           mkdir -p _site/node_modules/three
           cp -r demo examples src _site/
+          cp preflight.html _site/
           cp -r node_modules/three/build _site/node_modules/three/
           cp node_modules/three/LICENSE _site/node_modules/three/
           touch _site/.nojekyll

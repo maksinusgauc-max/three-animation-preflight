@@ -1,5 +1,20 @@
 # Three.js Animation Preflight
 
+## 0.3.0 · Check your own GLB
+
+Open the standalone **preflight.html** in a recent desktop browser. It works offline and processes the selected file on this device. Choose a clip and two independent mesh nodes or groups. Select a sampling rate, run the scan, scrub the highlighted ranges, switch projection or export JSON. The Russian-language studio ships with a built-in two-clip example. To rebuild it from source, run `npm ci`, then `npm run studio`.
+
+The CLI accepts the same files without a scene module:
+
+```sh
+node bin/preflight.mjs scene.glb --list
+node bin/preflight.mjs scene.glb --a 0 --b 1 --clip 0 --fps 24 --substeps 2 --json
+```
+
+Use the numeric IDs from --list. Zero-based IDs depend on the imported hierarchy. Exit 1 flags possible contacts, including touching bounds. The optional CLI setting --clearance uses scene units and defaults to zero. The terminal sample is clamped to the clip end. Timestamps are authoritative for partial frames. The scan compares world-axis-aligned bounds of individual meshes. The studio shows the combined projected bounds for each selection. Overlap in a projection alone cannot establish contact in 3D.
+
+Use trusted GLB 2.0 files with an embedded binary buffer and uncompressed triangles, up to 64 MiB and 20,001 poses. Choose the default scene and bake transforms or skeletal motion into clips before export. Textures are ignored. Draco, meshopt, GPU instancing and animation pointers are unsupported. Avoid huge meshes or clips with many parts. Bounds can overlap when surfaces do not. This feature does not test self-collision, resolve contacts or guarantee continuous clearance.
+
 **Catch characters clipping through walls or each other before you render.**
 
 Scan a Three.js animation at sampled poses. Get the first bad frame, timestamp and names of the colliding objects; fail a render or export pipeline before wasting time on bad footage.

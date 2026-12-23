@@ -1,11 +1,16 @@
 #!/usr/bin/env node
 import { Console } from 'node:console';
-import { stat } from 'node:fs/promises';
+import { stat, readFile } from 'node:fs/promises';
 import { isAbsolute, resolve } from 'node:path';
 import { pathToFileURL } from 'node:url';
 import { parseArgs } from 'node:util';
 
 const usage = `Usage: three-animation-preflight <scene-module> [--json] [--fps FPS]
+       three-animation-preflight model.glb --list
+       three-animation-preflight model.glb --a 0 --b 1 [--clip 0] [--substeps 1] [--clearance 0] [--fps 24] [--json]
+
+GLB mode compares two independent objects using conservative world-space mesh bounds.
+IDs start at 0. Clearance uses scene units. Use trusted, uncompressed GLB 2.0 files.
 
 Check a Three.js animation for mesh collisions before exporting it.
 The local scene module must default-export a config object or a factory.
@@ -26,6 +31,8 @@ async function main() {
       help: { type: 'boolean', short: 'h' },
       json: { type: 'boolean' },
       fps: { type: 'string' },
+      list: { type:'boolean' },
+      ...Object.fromEntries(['a','b','clip','substeps','clearance'].map(key=>[key,{type:'string'}])),
     },
   });
   if (values.help) {
@@ -56,6 +63,26 @@ async function main() {
   }
   // Reserve stdout for machine-readable output even if a scene logs during import or sampling.
   if (values.json) globalThis.console = new Console(process.stderr, process.stderr);
+  const keys=['a','b','clip','substeps','clearance'].filter(k=>values[k]!==undefined);
+  if (/\.glb$/i.test(file)) {
+    const {inspectGLB,scanGLB,byteLimit}=await import('../src/glb.mjs');
+    if((await stat(abs)).size>byteLimit) throw new Error('GLB exceeds 64 MiB.');
+    const bytes=await readFile(abs);
+    const model=await inspectGLB(bytes.buffer.slice(bytes.byteOffset,bytes.byteOffset+bytes.byteLength));
+    if(values.list){
+      process.stdout.write(JSON.stringify({nodes:model.nodes,clips:model.clips},null,2)+'\n');
+      return 0;
+    }
+    const settings={fps:fpsOverride};
+    for (const k of keys) {
+      if(!values[k].trim() || !Number.isFinite(Number(values[k]))) throw new Error('Invalid --'+k);
+      settings[k]=Number(values[k]);
+    }
+    const report=scanGLB(model,settings);
+    if(!values.json) console.log('GLB · sampled mesh bounds · review possible contacts');
+    return printReport(report,values.json);
+  }
+  if(keys.length || values.list) throw new Error('GLB options require a .glb file.');
   const { default: exported } = await import(pathToFileURL(abs).href);
   const options = typeof exported === 'function' ? await exported() : exported;
   if (!options || typeof options !== 'object' || Array.isArray(options)) {
@@ -64,7 +91,10 @@ async function main() {
 
   const { scanAnimation } = await import('../src/index.mjs');
   const result = scanAnimation(fpsOverride === undefined ? options : { ...options, fps: fpsOverride });
-  if (values.json) {
+  return printReport(result,values.json);
+}
+function printReport(result,json) {
+  if (json) {
     process.stdout.write(`${JSON.stringify(result, null, 2)}\n`);
   } else if (result.ok) {
     console.log(`PASS · ${result.framesChecked} frames checked · no collisions`);

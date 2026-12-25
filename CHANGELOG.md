@@ -1,5 +1,10 @@
 # Changelog
 
+## 0.6.0
+
+- Add an optional bounded Blender EMPTY/IK-target contact alignment helper with rollback and post-bake verification.
+- Add offline technical video export checks for decoded frames, cadence, duration, resolution, audio, and exact decoded duplicates.
+
 ## 0.5.0
 
 - Add optional local Blender evaluated-mesh QA for contact coverage, intersections, ground and deformation bounds.

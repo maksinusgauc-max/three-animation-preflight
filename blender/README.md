@@ -32,3 +32,6 @@ Example manifest: `[{"start_frame":1,"end_frame":72,"camera":"Evidence"},{"start
 
 ### Verified on a real study scene
 With the same base-cage configuration over 73 sampled frames, the original scene failed 146 hand-contact requirements, and the revised scene passed them with zero designated BVH intersections. Contact was minimal (2 near vertices on one hand, 5–6 the other), not palm-wide. The revised six-shot 336-frame storyboard also passed the camera gate. Private source scene not included. These checks do not guarantee subjective animation quality.
+
+### Optional bounded contact alignment
+Use the [alignment helper](alignment/README.md) when a pre-existing independent EMPTY/IK target actually moves the contact marker. It saves a separate blend only after the baked point-contact result passes. It does not solve general anatomy, mesh-wide collisions, or create rigs. Re-run full geometry and camera preflight on the new file, and inspect a short motion test before full rendering.

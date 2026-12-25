@@ -201,3 +201,12 @@ lower-resolution posed contact patch would suffice.
 ## Blender production preflight (optional)
 
 For Blender projects, run the separate [surface and camera gates](blender/README.md) on trusted local scenes before rendering. They check actual evaluated mesh geometry, explicit contact coverage and camera cut continuity; no Python service, upload, or render credits required. The Three.js API remains independent.
+
+## Production workflow
+
+1. Establish the scene and explicit shot manifest.
+2. Fit poses; use [bounded contact alignment](blender/alignment/README.md) where a compatible controller exists.
+3. Run geometry and camera gates, then render a short motion test; review artistic quality.
+4. Render approved shots and evaluate the export with [technical media preflight](media/README.md).
+
+All three gates are local. The solver and numeric checks cannot guarantee acting, composition, sound, or style.

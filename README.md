@@ -197,3 +197,7 @@ probes where needed and validate the animation after applying any IK target.
 This samples a single triangle mesh with a linear face search. Avoid using a
 full-resolution character or inconsistent, self-intersecting surfaces when a
 lower-resolution posed contact patch would suffice.
+
+## Blender production preflight (optional)
+
+For Blender projects, run the separate [surface and camera gates](blender/README.md) on trusted local scenes before rendering. They check actual evaluated mesh geometry, explicit contact coverage and camera cut continuity; no Python service, upload, or render credits required. The Three.js API remains independent.

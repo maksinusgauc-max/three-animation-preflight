@@ -99,9 +99,10 @@ function printReport(result,json) {
   } else if (result.ok) {
     console.log(`PASS · ${result.framesChecked} frames checked · no collisions`);
   } else {
-    console.log(`FAIL · ${result.framesChecked} frames checked · ${result.hits.length} collision hits${result.truncated ? ' (report capped)' : ''}`);
-    for (const { frame, time, actor, collider } of result.hits) {
-      console.log(`Frame ${frame} · ${time.toFixed(3)}s · ${actor} × ${collider}`);
+    const contact=result.hits.some(h=>h.type==='surface-contact');
+    console.log(`FAIL · ${result.framesChecked} frames checked · ${result.hits.length} ${contact?'collision/contact hits':'collision hits'}${result.truncated ? ' (report capped)' : ''}`);
+    for (const { frame, time, actor, collider, state } of result.hits) {
+      console.log(`Frame ${frame} · ${time.toFixed(3)}s · ${actor} × ${collider}${state ? ` · ${state}` : ''}`);
     }
   }
   return result.ok ? 0 : 1;

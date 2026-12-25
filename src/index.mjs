@@ -1,3 +1,5 @@
+import { checkSurface, measureSurfaceContact } from './surface-contacts.mjs';
+export { measureSurfaceContact, suggestSurfaceContact } from './surface-contacts.mjs';
 import { actorPairClearance } from './actor-pairs.mjs';
 export { actorPairClearance } from './actor-pairs.mjs';
 import {Box3, Matrix4, Triangle, Vector3} from 'three';
@@ -93,7 +95,7 @@ function firstTriangle(mesh, collider, tri) {
  * Frame 0 and the exact terminal instant are each checked once; all elapsed times are seconds.
  * One intersecting triangle is reported per actor/collider/sample, not intersection depth or full containment.
  */
-export function scanAnimation({scene,actors,colliders=[],sample,duration,fps=24,tolerance=.004,maxHits=100,actorPairs=false,pairClearance=.02,substeps=1}={}) {
+export function scanAnimation({scene,actors,colliders=[],sample,duration,fps=24,tolerance=.004,maxHits=100,actorPairs=false,pairClearance=.02,substeps=1,surfaceContacts=[]}={}) {
   invariant(scene?.isObject3D, 'scene must be an Object3D');
   invariant(typeof sample==='function','sample must be a synchronous function');
   invariant(Number.isFinite(duration)&&duration>=0,'duration must be finite and non-negative');
@@ -108,10 +110,24 @@ export function scanAnimation({scene,actors,colliders=[],sample,duration,fps=24,
   const finalIndex=sequenceSize>0 && nearest===0?1:Math.abs(sequenceSize-nearest)<1e-10?nearest:Math.ceil(sequenceSize);
   invariant(Number.isSafeInteger(finalIndex)&&finalIndex<FRAME_LIMIT,`frame count must not exceed ${FRAME_LIMIT}`);
 
-  const moving=named(actors,'actors',x=>x?.isObject3D);
+  invariant(Array.isArray(surfaceContacts),'surfaceContacts must be an array');
+  const contactNames=new Set();
+  for(const [i, contact] of surfaceContacts.entries()) {
+    invariant(typeof contact?.name==='string' && contact.name.trim() && contact.probe?.isObject3D,
+      `Invalid surfaceContacts[${i}] (expected name, probe and surface)`);
+    invariant(!contactNames.has(contact.name),`Duplicate surface contact name "${contact.name}"`);
+    contactNames.add(contact.name);
+    checkSurface(contact.surface);
+    invariant(ancestorScene(scene,contact.probe)&&ancestorScene(scene,contact.surface),
+      `Surface contact "${contact.name}" must use scene descendants`);
+    invariant(!ancestorScene(contact.surface,contact.probe) &&
+      !ancestorScene(contact.probe,contact.surface),`Surface contact "${contact.name}" needs independent objects`);
+  }
+  const moving=actors===undefined && surfaceContacts.length?[]:named(actors,'actors',x=>x?.isObject3D);
   const solids=Array.isArray(colliders)&&colliders.length===0?[]:named(colliders,'colliders',x=>x?.isMesh&&!x.isSkinnedMesh&&!x.isInstancedMesh&&!x.isBatchedMesh);
   invariant(!actorPairs||moving.length>=2,'actorPairs requires at least two actors');
-  invariant(solids.length>0||actorPairs,'provide colliders or enable actorPairs');
+  invariant(!solids.length||moving.length,'colliders require at least one actor');
+  invariant(solids.length>0||actorPairs||surfaceContacts.length,'provide colliders, enable actorPairs or define surfaceContacts');
   for(const x of [...moving,...solids])invariant(ancestorScene(scene,x.object),`"${x.name}" must be a descendant of scene (or scene itself)`);
   for(const actor of moving){
     invariant(!solids.some(c=>ancestorScene(actor.object,c.object)),`Actor "${actor.name}" must not contain its own collider`);
@@ -128,6 +144,20 @@ export function scanAnimation({scene,actors,colliders=[],sample,duration,fps=24,
     const returned=sample(time,frame);
     invariant(!returned||typeof returned.then!=='function','sample must be synchronous');
     worldMatrices(scene);
+    for(const contact of surfaceContacts) {
+      const {probe,surface,name}=contact;
+      if (contact.active!==undefined) {
+        invariant(typeof contact.active==='function',`Surface contact "${name}" active must be a synchronous predicate`);
+        const active=contact.active(time,frame);
+        invariant(typeof active==='boolean',`Surface contact "${name}" active must return a boolean`);
+        if (!active) continue;
+      }
+      const result=measureSurfaceContact(surface,probe.getWorldPosition(scratch),contact);
+      if(result.withinBand) continue;
+      if(hits.length<maxHits) hits.push({frame,time,actor:name,collider:surface.name||surface.type,
+        type:'surface-contact',state:result.state,gap:result.gap,triangle:result.triangle});
+      else truncated=true;
+    }
     if(actorPairs){
       for(const hit of actorPairClearance(moving,pairClearance).hits){
         if(hits.length<maxHits)hits.push({frame,time,...hit,collider:hit.otherActor,type:'actor-pair'});

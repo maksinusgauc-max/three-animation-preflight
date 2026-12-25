@@ -137,3 +137,63 @@ python3 -m http.server 8000
 Open [the local interactive demo](http://localhost:8000/demo/) to inspect broken and corrected trajectories side by side. Tests cover CLI exit codes, deformation, transforms, tolerance, actor pairs, and between-frame collisions.
 
 If you use Three.js to generate animations, feedback is welcome: [open an issue](https://github.com/maksinusgauc-max/three-animation-preflight/issues) with a reproducible example of a clipping problem you need to catch.
+
+## Intentional surface contact (scene modules)
+
+Add an explicit contact probe at the palm or fingertip and choose the **surface
+mesh** it should touch. The probe is an Object3D origin (a point by default, or
+a sphere of the given radius). Orientation comes from the mesh triangle winding;
+for an open vest or wall, choose outward-facing triangles. All lengths are world
+units. This is separate from box/actor checks and is not available in the GLB
+studio or raw GLB CLI mode.
+
+```js
+surfaceContacts: [{
+  name: 'Right palm',
+  probe: palmMarker, surface: jacketMesh,
+  radius: 0.025, contactMin: 0, contactMax: 0.005,
+  active: time => time >= 0.7 && time <= 1.5,
+}]
+```
+
+No `actors` entry is necessary in a contact-only scene module. By default the
+contact is required at all sampled times. Active samples outside the contact
+band are reported as `surface-contact` hits: `penetrating` (negative gap),
+`floating` (positive gap outside the requested band), or `ambiguous` (near-tied
+faces disagree on the side). Valid contacts do not create failure hits.
+`measureSurfaceContact(surface, point, options)` exposes the state, signed gap,
+nearest world point, outward triangle normal, and triangle index for one pose.
+
+Use `suggestSurfaceContact` to get a **suggestion**, not to mutate the rig:
+
+```js
+import { suggestSurfaceContact } from 'three-animation-preflight';
+
+const result = suggestSurfaceContact(jacketMesh, palmWorldPosition, {
+  radius: 0.025, contactMax: 0.005, targetGap: 0.002, maxCorrection: 0.05,
+  previousOffset: lastActualOffset, maxOffsetChange: 0.01,
+});
+// result.target is a world-space IK target; result.after is a fresh measurement.
+// result.reached is false when the bound or temporal limit keeps it off the surface.
+```
+
+Allow at most `maxOffsetChange` per call and pass the previous offset only when
+sampling in order. Convert an allowed per-second speed to per-sample distance
+using the actual time step; reset at cuts or timeline seeks. If the previous
+offset was outside the current hard bound and both limits cannot hold, the hard
+bound takes priority, `limitsConflict` is true, and `reached` is false.
+
+```sh
+node bin/preflight.mjs examples/hand-contact.mjs --json           # exit 1
+node bin/preflight.mjs examples/hand-contact-corrected.mjs --json # exit 0
+```
+
+The helper uses world-space triangle positions from Three.js
+`getVertexPosition()` to include skeletal pose and built-in morphs.
+It does **not** do IK, full hand/cloth collision, self-collision, continuous
+collision, global solid inside/outside, or custom shader displacement. One
+probe can pass while the wrist, fingers, or sleeve intersect; add separate
+probes where needed and validate the animation after applying any IK target.
+This samples a single triangle mesh with a linear face search. Avoid using a
+full-resolution character or inconsistent, self-intersecting surfaces when a
+lower-resolution posed contact patch would suffice.

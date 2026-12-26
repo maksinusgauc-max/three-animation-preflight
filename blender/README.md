@@ -35,3 +35,54 @@ With the same base-cage configuration over 73 sampled frames, the original scene
 
 ### Optional bounded contact alignment
 Use the [alignment helper](alignment/README.md) when a pre-existing independent EMPTY/IK target actually moves the contact marker. It saves a separate blend only after the baked point-contact result passes. It does not solve general anatomy, mesh-wide collisions, or create rigs. Re-run full geometry and camera preflight on the new file, and inspect a short motion test before full rendering.
+
+### Model-size and limb-proportion gate (optional)
+
+Add a `proportions` block to the same `preflight.py` config. It checks evaluated poses before rendering, independently of collision and the older world AABB/rig drift checks. It is intentionally opt-in: silhouettes and bounding boxes can legitimately change when a character bends.
+
+```json
+{
+  "mesh": "CivilianMesh",
+  "frames": {"start": 1, "end": 120, "step": 1},
+  "proportions": {
+    "reference_frame": 1,
+    "scales": [
+      {"name":"body world size","object":"CivilianMesh","space":"world"},
+      {"name":"rig local scale","object":"CivilianRig","space":"local",
+       "expected_axes":[1,1,1], "rel_tolerance":0.002}
+    ],
+    "segments": [
+      {"name":"upper arm length",
+       "a":{"object":"CivilianRig","bone":"upper_arm.R","point":"head"},
+       "b":{"object":"CivilianRig","bone":"upper_arm.R","point":"tail"},
+       "abs_tolerance":0.003, "rel_tolerance":0.01},
+      {"name":"forearm length from explicit landmarks",
+       "a":{"object":"ElbowMarker.R"}, "b":{"object":"WristMarker.R"},
+       "expected":0.27, "abs_tolerance":0.003, "rel_tolerance":0.01},
+      {"name":"sleeve deformation",
+       "a":{"object":"CivilianMesh","vertex":42},
+       "b":{"object":"CivilianMesh","vertex":117},
+       "abs_tolerance":0.003, "rel_tolerance":0.01}
+    ]
+  }
+}
+```
+
+All names, vertex indices and expected dimensions in this example are placeholders: use the actual mesh/rig and an approved pose. **No automatic fixing or auto-rescaling.**
+
+- `reference_frame`: explicit integer frame; defaults to the first sampled frame. It can be outside the sampled interval. A reference only proves the measured baseline: set a known `expected` length or `expected_axes` if the reference pose may already be wrong. Choose stable, nonzero anatomical lengths.
+- `scales`: the lengths of the three transformed local basis vectors plus their three normalized pairwise dot products (shear), not world-axis extents. A rigid translation or rotation of the object in world space preserves these measurements. `space:"local"` measures the evaluated object's `matrix_basis` (authored transform, excluding parent/constraint world effects); `space:"world"` measures the evaluated world transform, including parenting and constraints. Use both when appropriate. Rotating a child inside a nonuniformly scaled parent can genuinely deform it; the world gate can flag that. Scale checks are magnitude-based, not a handedness/reflection sign check.
+- `segments`: Euclidean world-space distance between two authored points. Each point is either an object origin, an evaluated armature bone head/tail, or an evaluated mesh vertex by index. Bone points map through the armature world transform. Vertices are checked after enabled modifiers and shape keys; their indices must identify the same anatomical landmark at every pose. A vertex count/edge count/face count change errors out; identical counts do **not** prove stable topology or indices. Do not select points whose separation naturally changes with joint flexion (for example opposite sides of a folding joint). For segment lengths choose two landmarks on the same anatomical limb region.
+- `abs_tolerance` and `rel_tolerance`: pass if the absolute deviation is <= max(absolute tolerance, reference magnitude × relative tolerance). Defaults are 0.001 units (scale factor for transforms, world units for segments) and 0.005 (0.5%). `shear_tolerance` is an absolute normalized dot-product deviation, default 0.005. Degenerate reference values fail as invalid input.
+- Intentionally animated scale/length: set `enabled:false` on an entire named rule, or supply `exclude_frames:[[48,72]]` (inclusive integer ranges) per rule. Exclusions do not alter the reference, so deviation outside the allowed range still fails. Reference calculation remains mandatory for an enabled rule. No blanket global exemption.
+- Reports include the chosen reference, active rules/exemptions, disabled rule names, raw measurements by frame and violations with rule name, measured value, expected value, tolerance, component, object(s) and endpoints. The existing CLI exit contract remains 0 pass / 1 gate failure / 2 invalid input. A missing or out-of-range landmark is invalid configuration/runtime, not a passing check.
+- For correction, an animator can remove unintended scaling keys, disable stretch on an applicable IK constraint, fix the shape-key animation/weights or adjust the authored pose. Re-run the same guard without changing the reference or thresholds simply to pass. The guard cannot infer unknown human proportions, ensure topology correspondence, or certify every part of a mesh from a handful of landmarks; use contact, geometry, and visual inspection together.
+
+Run the deterministic regression and generate a disposable fixture for CLI integration testing:
+
+```sh
+blender -b -t 1 --python-exit-code 2 --python blender/test_proportions.py
+blender -b -t 1 --python-exit-code 2 --python blender/make_proportion_fixture.py -- /tmp/proportion-test
+blender -b /tmp/proportion-test/proportion-fixture.blend -t 1 --python blender/preflight.py -- /tmp/proportion-test/fail.json /tmp/proportion-test/report.json
+# expected exit 1: a shape key stretches the explicit sleeve landmarks by 0.23 units
+```

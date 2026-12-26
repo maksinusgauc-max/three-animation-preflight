@@ -1,5 +1,10 @@
 # Changelog
 
+## 0.7.0
+
+- Add opt-in Blender model-proportion checks for sampled object scale/shear and explicit bone, object or evaluated-mesh landmark lengths.
+- Fail before rendering when a declared dimension changes outside tolerance; report the frame, expected length and measured value. Does not automatically resize arbitrary meshes.
+
 ## 0.6.0
 
 - Add an optional bounded Blender EMPTY/IK-target contact alignment helper with rollback and post-bake verification.

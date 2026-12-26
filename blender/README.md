@@ -86,3 +86,50 @@ blender -b -t 1 --python-exit-code 2 --python blender/make_proportion_fixture.py
 blender -b /tmp/proportion-test/proportion-fixture.blend -t 1 --python blender/preflight.py -- /tmp/proportion-test/fail.json /tmp/proportion-test/report.json
 # expected exit 1: a shape key stretches the explicit sleeve landmarks by 0.23 units
 ```
+
+### Anatomical-region profile gate (optional)
+
+A generic, authored **anatomy** block complements the preceding proportion and contact guards. It is not a scanner that recognizes people, a model generator, a rig fixer, or a universal human-proportion standard. Use a visually inspected, correctly scaled reference asset of the intended body type; record its revision, units, labels and explicitly measured expectations in a versioned profile. Do not calibrate against the distorted target being inspected. Reuse that frozen profile on the target scene. The `profile` string records provenance but cannot authenticate artist approval; the reviewer must verify the reference. Measurements do not auto-learn from the target or adjust tolerances to force a pass.
+
+The **[template](anatomy.example.json)** lists common anatomical regions (head, neck, torso, shoulders, upper arms, forearms, wrists, palms, ten fingers, thighs, shins, feet and separate example seam/distal groups). Replace every example object, bone, group, numerical expectation, axis, orientation and tolerance with the approved asset's values; the template is not calibrated for any particular human and is not expected to pass on an unlabelled mesh. Each region is a real selection: only metrics declared for that region are checked, so presence alone does not certify its shape. Stylized, adult, child and deliberately asymmetrical characters need their own profiles. Do not apply a human profile to nonhuman monsters.
+
+```json
+{
+  "mesh": "Body",
+  "frames": {"start": 1, "end": 120},
+  "anatomy": {
+    "profile": "Approved asset revision and measurement provenance",
+    "rest_frame": 1,
+    "regions": [
+      {"name":"neck","object":"Body","groups":["neck"],
+       "min_vertices":16, "frame":{"object":"NeckBasis"},
+       "measurements":[
+         {"name":"posterior neck extent","axis":"y","kind":"max",
+          "expected":0.065,"abs_tolerance":0.004,"rel_tolerance":0.025,"scope":"rest"}
+       ]},
+      {"name":"shoulder seam torso","object":"Body","groups":["shoulder_torso_seam.L"],"min_vertices":8},
+      {"name":"shoulder seam arm","object":"Sleeve","groups":["shoulder_arm_seam.L"],"min_vertices":8}
+    ],
+    "pairs":[
+      {"name":"left shoulder continuity","a":"shoulder seam torso","b":"shoulder seam arm",
+       "seam_max_distance":0.003,"seam_min_fraction":0.95}
+    ]
+  }
+}
+```
+
+- **Region presence**: `regions` list names must be distinct. Each maps one mesh object and one or more exact vertex-group names. The union of vertices with individual group weight >= `min_weight` (default 0.5) is sampled from evaluated geometry; each listed group must exist **and contribute a selected vertex**. `min_vertices` defaults to 3. Region groups may share boundary vertices legitimately. Missing required objects/groups/coverage are quality violations (exit 1). `required:false` explicitly permits a missing region and records a skip and dependent skipped rules; omit irrelevant optional rules rather than treating a skip as a pass. A malformed config or non-mesh object is invalid (exit 2). Region presence is checked at the rest frame and every sampled frame.
+- **Dimensions**: `measurements` have a unique rule name, axis `x|y|z`, kind `span` (projected max minus min), `min` or `max` (signed extrema relative to the reference frame's origin), **explicit finite expected** and tolerances. `frame` is an object origin and local axes (default the region mesh); optionally supply a pose bone, e.g. `{"object":"Rig","bone":"neck"}`. The chosen evaluated axes must be orthogonal and nondegenerate. Lengths use world units; orientation frames are normalized, so a scaled mesh is not normalized away, and rigid rotations do not inflate dimensions. The signed posterior neck extent requires an anatomically appropriate neck anchor and orientation; global bounding-box measurements in a bending pose are not stable. `scope:"rest"` evaluates only the explicit neutral frame, while default `"all"` also evaluates every sampled frame. Select a bone-attached frame and dimensions appropriate to motion; legitimate folding and muscular deformation may require rest-only dimensions or their own authored tolerances.
+- **Neutral bilateral symmetry**: `symmetry` pairs two known region names with a common reference `frame`, reflection `axis` (default x) and signed `plane` coordinate (default 0). It compares their projected extents and reflects their bounding-box centers, all in this neutral coordinate frame, not world AABB or a moving pose. The expected difference is zero; relative tolerance uses the larger region span as a scale. This is coarse regional symmetry, not full point correspondence. If a valid design is asymmetric, omit that particular symmetry rule and retain its calibrated independent dimensions.
+- **Landmark distances**: `segments` use explicit expected positive distances and object origin, evaluated pose bone head/tail or evaluated mesh vertex endpoints (same schema as the proportion guard). The rest frame and all-scope samples use the unchanged expectation. Evaluated indexed topology connectivity (edges, loop vertex indices, face loop boundaries and counts) is checked against the rest mesh for vertex endpoints; reordering/changed topology fails invalid input rather than silently treating a new index as the same landmark. Even equal connectivity cannot prove semantic landmark correspondence: choose stable authored indices and the same topology/version. For an explicit seam landmark match, use a small expected distance above zero, or the coverage gate below for coincident boundaries.
+- **Seam coverage**: for a pair of dedicated small seam-loop groups, `seam_max_distance` (world distance) and `seam_min_fraction` (default 1, in (0,1]) require **both** directed fractions of vertices whose nearest opposing seam vertex is within the distance threshold. Reports include near/total counts, max sampled distance and threshold. This does not require full faces; exactly shared vertices in a continuous body are valid. A single contact point cannot conceal a mostly detached seam. Choose loops on either side of the intended interface, not the entire torso and arm; thresholds must reflect sampling density. Nearest-neighbor coverage is not one-to-one pairing and can miss under-sampled holes or buckling; use dimensions, known topology, landmarks and render inspection together.
+- **Surface pair checks**: `pairs` may also use `min_gap`, `max_gap` and/or `max_intersections`. Gap is **minimum sampled vertex-to-opposing-triangle** distance across both directions (zero for BVH overlaps); a single shared/contact point can satisfy max_gap, so use seam coverage for seam assurance. Only polygons whose vertices all belong to the region participate, avoiding implicit adjacent-face coverage. Surface gap/overlap needs fully labelled faces. BVH overlap is a count of reported polygon pairs, not reliable signed penetration volume; touching coplanar faces and shared seams may overlap. Only check nonadjacent or purposely separated surfaces with calibrated max_intersections; do not enforce finger separation in clenched/contact poses.
+- **Topology controls**: for two regions of the same mesh, `max_shared_vertices` limits selected vertices shared by both labels and `max_bridge_edges` counts evaluated edges directly connecting their exclusive selected vertex sets. Use distal finger segments away from their natural webbing and palm; preserve legitimate shared group/edge boundaries when configuring adjacent joints. These checks detect some fused/intersecting or missing labelled digits but cannot count an arbitrary unlabelled mesh's fingers or diagnose all morphology. For distinct mesh objects, only the surface/coverage tests are meaningful.
+- Tolerances are nonnegative and every dimension/segment requires an expected value; measured deviation is permitted up to max(absolute tolerance, relative tolerance × absolute expected). Default absolute is 0.003 world units; relative 0.02. For mirrored region metrics relative tolerance uses the larger span. Adjust for asset scale and intended morphology independently of failures. The rest checks are mandatory even if `frames` skips the neutral pose. All checks are sampled, not swept collision.
+- The report adds profile/region/rule metadata, `anatomy_rest` and per-frame `anatomy` records (including explicit skips), plus violations with component/value/expectation/limit. CLI exit contract stays 0 pass / 1 gate failure / 2 invalid input. No file is rewritten. Legacy configs without `anatomy` behave unchanged. Both legacy and new checks may be enabled together; a failure in either fails render preflight. Always perform visual QC, rig/skin weighting and camera checks: no handful of region metrics certifies a complete anatomical mesh.
+
+```sh
+blender -b trusted.blend -t 2 --python blender/preflight.py -- anatomy-calibrated.json anatomy-report.json
+blender -b -t 1 --python-exit-code 2 --python blender/test_anatomy.py
+python blender/test_anatomy_cli.py
+```

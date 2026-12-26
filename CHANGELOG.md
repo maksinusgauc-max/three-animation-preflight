@@ -1,5 +1,10 @@
 # Changelog
 
+## 0.8.0
+
+- Add opt-in Blender anatomical-region profiles with explicit calibrated geometric expectations, neutral symmetry, evaluated bone/vertex landmarks, bidirectional seam coverage and labelled distal topology/overlap rules.
+- Report required/optional missing areas; preserve legacy proportion and contact CLI behavior. Geometry QA is not anatomy recognition or automatic repair.
+
 ## 0.7.0
 
 - Add opt-in Blender model-proportion checks for sampled object scale/shear and explicit bone, object or evaluated-mesh landmark lengths.

@@ -213,3 +213,7 @@ All three gates are local. The solver and numeric checks cannot guarantee acting
 
 ### Blender model-size / proportion gate
 The offline Blender evaluator also supports optional rotation-invariant local/world scale and shear checks plus authored landmark distances (object origins, pose-bone joints, evaluated mesh vertices). It can flag a stretched sleeve or limb before expensive rendering even when the older rig-offset gate passes. Intentional scaling ranges can be explicitly exempted. See [configuration and examples](blender/README.md#model-size-and-limb-proportion-gate-optional). This detects violations; it does not automatically rescale meshes or correct rigs.
+
+### Blender anatomical-region gate
+
+For labelled human assets, use an explicit, independently calibrated [anatomical-region profile](blender/README.md#anatomical-region-profile-gate-optional). It guards evaluated regional dimensions, neutral bilateral symmetry, anatomical landmark lengths, bidirectional seam-loop coverage and selected nonadjacent surface/topology constraints. Required missing labels fail; optional omitted regions are reported. This is measurable preflight, not anatomy recognition or automatic repair. Use a separately inspected, versioned reference for each intended body type and combine it with visual QC.

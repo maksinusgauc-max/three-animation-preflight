@@ -4,6 +4,7 @@ from pathlib import Path
 from mathutils.bvhtree import BVHTree
 sys.path.insert(0,str(Path(__file__).resolve().parent))
 from proportion_guard import ProportionGuard
+from anatomy_guard import AnatomyGuard
 
 def selected(name, rule):
     return (not rule.get('prefixes') or name.startswith(tuple(rule['prefixes']))) and (not rule.get('suffixes') or name.endswith(tuple(rule['suffixes']))) and (not rule.get('names') or name in rule['names'])
@@ -34,22 +35,40 @@ def check_scene(c):
     if fs[-1]!=end:fs.append(end)
     if len(fs)>10000:raise ValueError('sample cap exceeded')
     guard=ProportionGuard(c['proportions'],start) if 'proportions' in c else None
+    anatomy=AnatomyGuard(c['anatomy']) if 'anatomy' in c else None
+    anatomy_rest=None
     off=[]
     for name in c.get('disable_modifiers',[]):
         mod=obj.modifiers[name];off.append((mod,mod.show_viewport));mod.show_viewport=False
     oldframe=scene.frame_current; oldsubframe=scene.frame_subframe; out=[];viol=[]; rig_ref=None
+    anatomy_seen=set()
+    def anatomy_issues(issues):
+        # Rest can also be one of the sampled frames. Keep both report views,
+        # while counting each actual failed anatomy rule/component/frame once.
+        for item in issues:
+            key=tuple(item[k] for k in ('frame','kind','rule','component'))
+            if key not in anatomy_seen:
+                anatomy_seen.add(key)
+                viol.append(item)
     def issue(frame,kind,actual,limit,part=None):
         viol.append({'frame':frame,'kind':kind,'part':part,'actual':actual,'limit':limit})
     try:
         if guard:
             scene.frame_set(guard.reference_frame);bpy.context.view_layer.update()
             guard.sample(bpy.context.evaluated_depsgraph_get(),guard.reference_frame,reference=True)
+        if anatomy:
+            scene.frame_set(anatomy.rest_frame);bpy.context.view_layer.update()
+            anatomy_rest,issues=anatomy.sample(bpy.context.evaluated_depsgraph_get(),anatomy.rest_frame,rest=True)
+            anatomy_issues(issues)
         for f in fs:
             scene.frame_set(f);bpy.context.view_layer.update()
             dg=bpy.context.evaluated_depsgraph_get()
             if guard:
                 measurements,issues=guard.sample(dg,f)
                 viol.extend(issues)
+            if anatomy:
+                anatomy_report,issues=anatomy.sample(dg,f)
+                anatomy_issues(issues)
             evaluated=obj.evaluated_get(dg); me=evaluated.to_mesh(preserve_all_data_layers=True,depsgraph=dg)
             try:
                 world=evaluated.matrix_world
@@ -57,6 +76,7 @@ def check_scene(c):
                 if not a or any(not all(math.isfinite(k) for k in v) for v in a):raise ValueError('empty or non-finite mesh')
                 rec={'frame':f,'vertices':len(a),'contacts':[]}
                 if guard:rec['proportions']=measurements
+                if anatomy:rec['anatomy']=anatomy_report
                 rec['ground_min']=min(v.z for v in a)
                 rec['bounds_size']=[max(v[i] for v in a)-min(v[i] for v in a) for i in range(3)]
                 rec['max_edge']=max(((a[e.vertices[0]]-a[e.vertices[1]]).length for e in me.edges),default=0)
@@ -95,7 +115,7 @@ def check_scene(c):
     finally:
         for mod,enabled in off:mod.show_viewport=enabled
         scene.frame_set(oldframe,subframe=oldsubframe)
-    return {'ok':not viol,'blend':bpy.data.filepath,'mesh':obj.name,'disabled_modifiers':c.get('disable_modifiers',[]),'frames_checked':len(out),'frames':out,'violations':viol,**({'proportion_reference_frame':guard.reference_frame,'proportion_rules':guard.rules,'disabled_proportion_rules':guard.disabled_rules} if guard else {})}
+    return {'ok':not viol,'blend':bpy.data.filepath,'mesh':obj.name,'disabled_modifiers':c.get('disable_modifiers',[]),'frames_checked':len(out),'frames':out,'violations':viol,**({'proportion_reference_frame':guard.reference_frame,'proportion_rules':guard.rules,'disabled_proportion_rules':guard.disabled_rules} if guard else {}),**({**anatomy.metadata(),'anatomy_rest':anatomy_rest} if anatomy else {})}
 
 if __name__=='__main__':
     args=sys.argv[sys.argv.index('--')+1:]

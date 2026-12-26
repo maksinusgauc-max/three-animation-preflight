@@ -1,0 +1,355 @@
+{
+  "mesh": "Body",
+  "frames": {
+    "start": 1,
+    "end": 120,
+    "step": 1
+  },
+  "anatomy": {
+    "profile": "REPLACE: artist-approved neutral mesh revision, units and body type",
+    "rest_frame": 1,
+    "regions": [
+      {
+        "name": "head",
+        "object": "Body",
+        "groups": [
+          "head"
+        ],
+        "min_vertices": 24,
+        "measurements": [
+          {
+            "name": "head neutral width",
+            "axis": "x",
+            "kind": "span",
+            "expected": 0.15,
+            "scope": "rest",
+            "abs_tolerance": 0.004,
+            "rel_tolerance": 0.03
+          }
+        ]
+      },
+      {
+        "name": "neck",
+        "object": "Body",
+        "groups": [
+          "neck"
+        ],
+        "min_vertices": 16,
+        "frame": {
+          "object": "Rig",
+          "bone": "neck"
+        },
+        "measurements": [
+          {
+            "name": "neck depth",
+            "axis": "z",
+            "kind": "span",
+            "expected": 0.12,
+            "scope": "rest",
+            "abs_tolerance": 0.004,
+            "rel_tolerance": 0.03
+          },
+          {
+            "name": "neck posterior extent",
+            "axis": "z",
+            "kind": "max",
+            "expected": 0.06,
+            "scope": "rest",
+            "abs_tolerance": 0.004,
+            "rel_tolerance": 0.03
+          }
+        ]
+      },
+      {
+        "name": "shoulder.L",
+        "object": "Body",
+        "groups": [
+          "shoulder.L"
+        ],
+        "min_vertices": 12
+      },
+      {
+        "name": "shoulder.R",
+        "object": "Body",
+        "groups": [
+          "shoulder.R"
+        ],
+        "min_vertices": 12
+      },
+      {
+        "name": "torso",
+        "object": "Body",
+        "groups": [
+          "torso"
+        ],
+        "min_vertices": 24
+      },
+      {
+        "name": "upper_arm.L",
+        "object": "Body",
+        "groups": [
+          "upper_arm.L"
+        ]
+      },
+      {
+        "name": "upper_arm.R",
+        "object": "Body",
+        "groups": [
+          "upper_arm.R"
+        ]
+      },
+      {
+        "name": "forearm.L",
+        "object": "Body",
+        "groups": [
+          "forearm.L"
+        ]
+      },
+      {
+        "name": "forearm.R",
+        "object": "Body",
+        "groups": [
+          "forearm.R"
+        ]
+      },
+      {
+        "name": "wrist.L",
+        "object": "Body",
+        "groups": [
+          "wrist.L"
+        ]
+      },
+      {
+        "name": "wrist.R",
+        "object": "Body",
+        "groups": [
+          "wrist.R"
+        ]
+      },
+      {
+        "name": "palm.L",
+        "object": "Body",
+        "groups": [
+          "palm.L"
+        ]
+      },
+      {
+        "name": "palm.R",
+        "object": "Body",
+        "groups": [
+          "palm.R"
+        ]
+      },
+      {
+        "name": "thumb.L",
+        "object": "Body",
+        "groups": [
+          "thumb.L"
+        ]
+      },
+      {
+        "name": "index.L",
+        "object": "Body",
+        "groups": [
+          "index.L"
+        ]
+      },
+      {
+        "name": "middle.L",
+        "object": "Body",
+        "groups": [
+          "middle.L"
+        ]
+      },
+      {
+        "name": "ring.L",
+        "object": "Body",
+        "groups": [
+          "ring.L"
+        ]
+      },
+      {
+        "name": "little.L",
+        "object": "Body",
+        "groups": [
+          "little.L"
+        ]
+      },
+      {
+        "name": "thumb.R",
+        "object": "Body",
+        "groups": [
+          "thumb.R"
+        ]
+      },
+      {
+        "name": "index.R",
+        "object": "Body",
+        "groups": [
+          "index.R"
+        ]
+      },
+      {
+        "name": "middle.R",
+        "object": "Body",
+        "groups": [
+          "middle.R"
+        ]
+      },
+      {
+        "name": "ring.R",
+        "object": "Body",
+        "groups": [
+          "ring.R"
+        ]
+      },
+      {
+        "name": "little.R",
+        "object": "Body",
+        "groups": [
+          "little.R"
+        ]
+      },
+      {
+        "name": "thigh.L",
+        "object": "Body",
+        "groups": [
+          "thigh.L"
+        ]
+      },
+      {
+        "name": "thigh.R",
+        "object": "Body",
+        "groups": [
+          "thigh.R"
+        ]
+      },
+      {
+        "name": "shin.L",
+        "object": "Body",
+        "groups": [
+          "shin.L"
+        ]
+      },
+      {
+        "name": "shin.R",
+        "object": "Body",
+        "groups": [
+          "shin.R"
+        ]
+      },
+      {
+        "name": "foot.L",
+        "object": "Body",
+        "groups": [
+          "foot.L"
+        ]
+      },
+      {
+        "name": "foot.R",
+        "object": "Body",
+        "groups": [
+          "foot.R"
+        ]
+      },
+      {
+        "name": "index_distal.L",
+        "object": "Body",
+        "groups": [
+          "index_distal.L"
+        ]
+      },
+      {
+        "name": "middle_distal.L",
+        "object": "Body",
+        "groups": [
+          "middle_distal.L"
+        ]
+      },
+      {
+        "name": "shoulder_torso_seam.L",
+        "object": "Body",
+        "groups": [
+          "shoulder_torso_seam.L"
+        ],
+        "min_vertices": 8
+      },
+      {
+        "name": "shoulder_arm_seam.L",
+        "object": "Body",
+        "groups": [
+          "shoulder_arm_seam.L"
+        ],
+        "min_vertices": 8
+      }
+    ],
+    "symmetry": [
+      {
+        "name": "neutral shoulders",
+        "a": "shoulder.L",
+        "b": "shoulder.R",
+        "frame": {
+          "object": "Body"
+        },
+        "axis": "x",
+        "plane": 0,
+        "abs_tolerance": 0.005,
+        "rel_tolerance": 0.04
+      }
+    ],
+    "segments": [
+      {
+        "name": "right upper arm length",
+        "a": {
+          "object": "Rig",
+          "bone": "upper_arm.R",
+          "point": "head"
+        },
+        "b": {
+          "object": "Rig",
+          "bone": "upper_arm.R",
+          "point": "tail"
+        },
+        "expected": 0.29,
+        "abs_tolerance": 0.004,
+        "rel_tolerance": 0.02
+      },
+      {
+        "name": "left upper arm length",
+        "a": {
+          "object": "Rig",
+          "bone": "upper_arm.L",
+          "point": "head"
+        },
+        "b": {
+          "object": "Rig",
+          "bone": "upper_arm.L",
+          "point": "tail"
+        },
+        "expected": 0.29,
+        "abs_tolerance": 0.004,
+        "rel_tolerance": 0.02
+      }
+    ],
+    "pairs": [
+      {
+        "name": "left shoulder seam coverage",
+        "a": "shoulder_torso_seam.L",
+        "b": "shoulder_arm_seam.L",
+        "seam_max_distance": 0.004,
+        "seam_min_fraction": 0.95,
+        "scope": "all"
+      },
+      {
+        "name": "left distal digits are separate in neutral spread pose",
+        "a": "index_distal.L",
+        "b": "middle_distal.L",
+        "min_gap": 0.004,
+        "max_shared_vertices": 0,
+        "max_bridge_edges": 0,
+        "max_intersections": 0,
+        "scope": "rest"
+      }
+    ]
+  }
+}

@@ -25,3 +25,14 @@ jobs:
       - uses: actions/checkout@v4
       - run: sudo apt-get update && sudo apt-get install -y blender ffmpeg xvfb xauth libgl1-mesa-dri
       - run: xvfb-run -a python3 -m unittest -v pipeline.test_pipeline
+      - run: xvfb-run -a blender -b -t 1 --python-exit-code 2 --python blender/test_motion.py
+      - run: xvfb-run -a python3 blender/test_motion_cli.py
+      - run: xvfb-run -a blender -b -t 1 --factory-startup --python-exit-code 2 --python blender/environment/test_environment.py
+      - run: xvfb-run -a python3 blender/environment/test_cli.py
+      - run: python3 -m unittest -v blender.characters.test_casting
+      - run: python3 blender/characters/prepare_core.py --output /tmp/character-data
+      - run: xvfb-run -a blender -b -t 2 --factory-startup --python-exit-code 2 --python blender/characters/build_bank.py -- --assets /tmp/character-data --output /tmp/character-bank
+      - run: xvfb-run -a blender -b /tmp/character-bank/character_bank.blend -t 1 --python-exit-code 2 --python blender/characters/verify_bank.py
+      - run: xvfb-run -a python3 blender/characters/test_casting_cli.py /tmp/character-bank/character_bank.blend
+      - run: xvfb-run -a blender -b /tmp/character-bank/character_bank.blend -t 1 --python-exit-code 2 --python blender/motion_profiles/test_game_engine_profile.py
+      - run: xvfb-run -a blender -b -t 1 --factory-startup --disable-autoexec --python-exit-code 2 --python blender/motion_clips/verify_clips.py

@@ -114,7 +114,7 @@ class Project:
         self.audio=self.resolve(c['audio']) if 'audio' in c else None
         self.audio_sha=file_hash(self.audio) if self.audio else None
         self.blender_version=execute([blender,'--version']).splitlines()[0]
-        self.tool_hash=digest({str(f.relative_to(ROOT)):file_hash(f) for f in sorted([WORKER,Path(__file__).resolve(),ROOT/'blender'/'preflight.py',ROOT/'blender'/'proportion_guard.py',ROOT/'blender'/'anatomy_guard.py',ROOT/'blender'/'camera_preflight.py'])})
+        self.tool_hash=digest({str(f.relative_to(ROOT)):file_hash(f) for f in sorted([WORKER,Path(__file__).resolve(),ROOT/'blender'/'preflight.py',ROOT/'blender'/'proportion_guard.py',ROOT/'blender'/'anatomy_guard.py',ROOT/'blender'/'camera_preflight.py',ROOT/'blender'/'motion_guard.py'])})
         self.shots=[];ids=set()
         if not isinstance(c.get('shots'),list) or not c['shots']:raise ValueError('shots must be non-empty list')
         for s in c['shots']:
@@ -141,16 +141,16 @@ class Project:
         if not isinstance(camera,str) or not camera:raise ValueError('camera required')
         blend=self.resolve(s.get('blend'))
         if blend.suffix.lower()!='.blend':raise ValueError('source must be .blend')
-        configs=s.get('geometry_configs',[]);deps=s.get('dependencies',[])
-        if not isinstance(configs,list) or not isinstance(deps,list):raise ValueError('geometry_configs and dependencies must be arrays')
-        configs=[self.resolve(x) for x in configs];deps=[self.resolve(x) for x in deps]
+        configs=s.get('geometry_configs',[]);motion=s.get('motion_configs',[]);deps=s.get('dependencies',[])
+        if not isinstance(configs,list) or not isinstance(motion,list) or not isinstance(deps,list):raise ValueError('geometry_configs, motion_configs and dependencies must be arrays')
+        configs=[self.resolve(x) for x in configs];motion=[self.resolve(x) for x in motion];deps=[self.resolve(x) for x in deps]
         exempt=s.get('geometry_exempt_reason')
         if not configs and (not isinstance(exempt,str) or not exempt.strip()):raise ValueError('geometry configs or explicit exemption required')
         if configs and exempt:raise ValueError('geometry exemption cannot accompany configs')
-        inputs={str(p.relative_to(self.base)):file_hash(p) for p in (blend,*configs,*deps)}
+        inputs={str(p.relative_to(self.base)):file_hash(p) for p in (blend,*configs,*motion,*deps)}
         definition={'tool':self.tool_hash,'blender_version':self.blender_version,'width':self.width,'height':self.height,'fps':self.fps,'shot':s,'source_hashes':inputs}
         key=digest(definition)
-        return {'id':name,'fingerprint':key,'cache':self.work/name/key,'blend':blend,'camera':camera,'frames':list(range(start,end+1)),'configs':configs,'dependencies':deps,'exempt':exempt,'source_hashes':inputs}
+        return {'id':name,'fingerprint':key,'cache':self.work/name/key,'blend':blend,'camera':camera,'frames':list(range(start,end+1)),'configs':configs,'motion_configs':motion,'dependencies':deps,'exempt':exempt,'source_hashes':inputs}
 
     def fresh(self,s):
         for name,value in s['source_hashes'].items():
@@ -214,7 +214,7 @@ class Project:
         job={'stage':stage,'camera':s['camera'],'frame_start':s['frames'][0],'frame_end':s['frames'][-1],
              'fps':self.fps,'resolution':list(resolution or (self.width,self.height)),
              'frames':list(frames),'cache':str(s['cache']),'fingerprint':s['fingerprint'],
-             'geometry_configs':[str(x) for x in s['configs']],'geometry_exempt_reason':s['exempt'],
+             'geometry_configs':[str(x) for x in s['configs']],'motion_configs':[str(x) for x in s['motion_configs']],'geometry_exempt_reason':s['exempt'],
              'dependencies':[str(x) for x in s['dependencies']]}
         with tempfile.TemporaryDirectory(prefix='job-',dir=s['cache']) as td:
             jobpath=Path(td)/'job.json';write_json(jobpath,job)

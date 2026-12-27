@@ -1,4 +1,4 @@
-# Local film-production pipeline (v0.9)
+# Local film-production pipeline
 
 A small, offline orchestrator for trusted Blender scenes. Existing Three.js, Blender geometry/anatomy/proportion/contact and media APIs are unchanged. No account, paid render service or music service is required. This is a pipeline and verification tool, not a generator of human meshes, story ideas or animation.
 
@@ -21,6 +21,9 @@ python pipeline/produce.py assemble fixture/project.json
 
 The example is intentionally simple geometry, not an artistic quality benchmark. The approval command is the human's explicit visual acceptance of the **current** preview, not automatic aesthetic evaluation. The preview video is silent and repeats a sparse set of native images (roughly six samples/sec with exact shot duration); the final render uses a native render for every required frame. Preview sheets show the first, middle and last pose. If a render is interrupted, simply rerun `render`; already saved validated frames are reused.
 
+## Prepare assets with existing tools
+Before checking a shot, select distinct people from the [character bank](../blender/characters/README.md), build an [environment](../blender/environment/README.md) or assign physical-scale materials to existing walls, and use [original ready-made clips](../blender/motion_clips/README.md) on a matching rig or after explicit retargeting. The resulting separate prepared blend is the shot input; no new renderer or arbitrary shell hooks are necessary. See [toolchain and selection rules](TOOLCHAIN.md).
+
 ## Project format
 
 Use one separate packed `.blend` per shot if you want to avoid invalidating other shots when you change an animation. Paths in the manifest are relative to its directory and must stay inside it. All shots share resolution and integer frame rate; authored Blender FPS must match the project (retime it explicitly first). Order in `shots` is editorial order, independent of the Blender frame numbers.
@@ -42,6 +45,7 @@ Use one separate packed `.blend` per shot if you want to avoid invalidating othe
       "start": 1,
       "end": 72,
       "geometry_configs": ["gates/01-human.json"],
+      "motion_configs": ["gates/01-motion.json"],
       "dependencies": ["assets/wall.png"]
     },
     {
@@ -58,10 +62,10 @@ Use one separate packed `.blend` per shot if you want to avoid invalidating othe
 
 These names are illustrative, not included files. Prefer 2–4s shots. The optional `audio` is a supplied full-film mix; the assembler maps its first audio stream to the film, pads a shorter mix with silence, trims excess duration, and encodes AAC. Omit it for silent output. It does not compose music, mix separate stems or generate voice/SFX. Keep the final destination separate from source inputs.
 
-- `check`: checks named camera/range and authored conflicting cut markers, verifies declared external file references and runs each existing Blender geometry configuration over **all** rendered frames. It does not alter source files. Use independently calibrated anatomy JSON and actual named mesh/landmark groups; an explicit exemption is only for a shot where those checks do not apply. This is not automatic visual quality recognition.
+- `check`: checks named camera/range and authored conflicting cut markers, verifies declared external file references and runs each existing Blender geometry configuration and each optional [motion profile](../blender/motion_profiles/README.md) over **all** rendered frames. It does not alter source files. Use independently calibrated anatomy JSON and actual named mesh/landmark groups; an explicit exemption is only for a shot where those checks do not apply. This is not automatic visual quality recognition.
 - `preview`: runs checks first, then creates low-resolution sampled motion proxy and a sheet. Paths reported and visible through `status`.
 - `approve --shot ID`: records acceptance of that exact snapshot and actual hashed preview files. A source change or changed preview means a new approval.
-- `render --shot ID`: refusal when check/preview approval is missing/stale. One process per shot, atomic PNG + SHA-256 receipts, resume only missing or corrupt frames. Each shot cache keyed by source .blend, camera/span, project resolution/fps, explicit geometry config, external dependency bytes, Blender version and gate/worker code version.
+- `render --shot ID`: refusal when check/preview approval is missing/stale. One process per shot, atomic PNG + SHA-256 receipts, resume only missing or corrupt frames. Each shot cache keyed by source .blend, camera/span, project resolution/fps, explicit geometry and motion config, external dependency bytes, Blender version and gate/worker code version.
 - `assemble`: refuses any incomplete or unapproved shot. Builds a contiguous sequence from validated PNGs, encodes H.264, optionally muxes provided audio, checks decoded frame count, cadence, duration, resolution and audio before replacing the output. The JSON report binds the output SHA-256, shots and audio fingerprint. The old output is preserved on failure; `status` distinguishes an old export from the current project.
 - `status`: JSON with each shot's fingerprint, cache path, checked/preview/approved state, verified frame count, and current export status.
 

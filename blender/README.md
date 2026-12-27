@@ -133,3 +133,11 @@ blender -b trusted.blend -t 2 --python blender/preflight.py -- anatomy-calibrate
 blender -b -t 1 --python-exit-code 2 --python blender/test_anatomy.py
 python blender/test_anatomy_cli.py
 ```
+
+### Character movement and rig settings
+
+Use the independent [motion module](motion_profiles/README.md) for evaluated joint swing/twist, angular speed, bone length, planted foot drift/height, root motion and explicit no-stretch checks. Opt in using `motion_configs` in the production manifest; settings copy command can apply calibrated local Euler limits and disable mapped IK stretch, saving only when the motion gate passes. The module does not generate walk/run clips or identify an unknown rig automatically.
+
+### Existing assets for production
+
+Use the [character identity bank](characters/README.md) (four CC0-based skinned humans), [motion clip pack](motion_clips/README.md) (four verified CC0 FBX actions) and [environment materials/street module](environment/README.md), then run the production pipeline. They are separate reusable preparation steps, not an automatic retargeting or content generation engine.

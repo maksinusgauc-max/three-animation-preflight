@@ -1,0 +1,280 @@
+{
+  "profile": "EXAMPLE ONLY walk - replace bone axes, markers, windows and tolerances after inspecting rig",
+  "rig": "CharacterRig",
+  "meters_per_unit": 1,
+  "frames": {
+    "start": 1,
+    "end": 24
+  },
+  "joints": [
+    {
+      "name": "knee.L",
+      "bone": "knee.L",
+      "axis": [
+        1,
+        0,
+        0
+      ],
+      "twist_min_deg": -5,
+      "twist_max_deg": 145,
+      "max_swing_deg": 12,
+      "max_angular_speed_deg_s": 500
+    },
+    {
+      "name": "elbow.L",
+      "bone": "elbow.L",
+      "axis": [
+        1,
+        0,
+        0
+      ],
+      "twist_min_deg": -5,
+      "twist_max_deg": 150,
+      "max_swing_deg": 20,
+      "max_angular_speed_deg_s": 500
+    },
+    {
+      "name": "wrist.L",
+      "bone": "wrist.L",
+      "axis": [
+        0,
+        1,
+        0
+      ],
+      "twist_min_deg": -90,
+      "twist_max_deg": 90,
+      "max_swing_deg": 85,
+      "max_angular_speed_deg_s": 600
+    },
+    {
+      "name": "knee.R",
+      "bone": "knee.R",
+      "axis": [
+        1,
+        0,
+        0
+      ],
+      "twist_min_deg": -5,
+      "twist_max_deg": 145,
+      "max_swing_deg": 12,
+      "max_angular_speed_deg_s": 500
+    },
+    {
+      "name": "elbow.R",
+      "bone": "elbow.R",
+      "axis": [
+        1,
+        0,
+        0
+      ],
+      "twist_min_deg": -5,
+      "twist_max_deg": 150,
+      "max_swing_deg": 20,
+      "max_angular_speed_deg_s": 500
+    },
+    {
+      "name": "wrist.R",
+      "bone": "wrist.R",
+      "axis": [
+        0,
+        1,
+        0
+      ],
+      "twist_min_deg": -90,
+      "twist_max_deg": 90,
+      "max_swing_deg": 85,
+      "max_angular_speed_deg_s": 600
+    }
+  ],
+  "bone_lengths": [
+    {
+      "name": "upper_arm.L",
+      "bone": "upper_arm.L",
+      "expected_ratio": 1,
+      "max_relative_deviation": 0.025
+    },
+    {
+      "name": "forearm.L",
+      "bone": "forearm.L",
+      "expected_ratio": 1,
+      "max_relative_deviation": 0.025
+    },
+    {
+      "name": "thigh.L",
+      "bone": "thigh.L",
+      "expected_ratio": 1,
+      "max_relative_deviation": 0.025
+    },
+    {
+      "name": "shin.L",
+      "bone": "shin.L",
+      "expected_ratio": 1,
+      "max_relative_deviation": 0.025
+    },
+    {
+      "name": "upper_arm.R",
+      "bone": "upper_arm.R",
+      "expected_ratio": 1,
+      "max_relative_deviation": 0.025
+    },
+    {
+      "name": "forearm.R",
+      "bone": "forearm.R",
+      "expected_ratio": 1,
+      "max_relative_deviation": 0.025
+    },
+    {
+      "name": "thigh.R",
+      "bone": "thigh.R",
+      "expected_ratio": 1,
+      "max_relative_deviation": 0.025
+    },
+    {
+      "name": "shin.R",
+      "bone": "shin.R",
+      "expected_ratio": 1,
+      "max_relative_deviation": 0.025
+    }
+  ],
+  "plants": [
+    {
+      "name": "stance L",
+      "point": {
+        "object": "FootSole.L"
+      },
+      "start": 1,
+      "end": 14,
+      "ground_z_m": 0,
+      "max_horizontal_drift_m": 0.03,
+      "min_height_m": -0.008,
+      "max_height_m": 0.04
+    },
+    {
+      "name": "stance R",
+      "point": {
+        "object": "FootSole.R"
+      },
+      "start": 13,
+      "end": 24,
+      "ground_z_m": 0,
+      "max_horizontal_drift_m": 0.03,
+      "min_height_m": -0.008,
+      "max_height_m": 0.04
+    }
+  ],
+  "ground_points": [
+    {
+      "name": "sole L",
+      "point": {
+        "object": "FootSole.L"
+      },
+      "min_z_m": -0.008
+    },
+    {
+      "name": "sole R",
+      "point": {
+        "object": "FootSole.R"
+      },
+      "min_z_m": -0.008
+    }
+  ],
+  "root_motion": {
+    "point": {
+      "object": "RootMotion"
+    },
+    "max_speed_m_s": 3,
+    "max_acceleration_m_s2": 12
+  },
+  "require_no_ik_stretch": [
+    "upper_arm.L",
+    "forearm.L",
+    "thigh.L",
+    "shin.L",
+    "upper_arm.R",
+    "forearm.R",
+    "thigh.R",
+    "shin.R"
+  ],
+  "rig_settings": {
+    "disable_ik_stretch_bones": [
+      "upper_arm.L",
+      "forearm.L",
+      "thigh.L",
+      "shin.L",
+      "upper_arm.R",
+      "forearm.R",
+      "thigh.R",
+      "shin.R"
+    ],
+    "rotation_limits": [
+      {
+        "bone": "knee.L",
+        "axes": {
+          "x": [
+            -5,
+            145
+          ],
+          "y": [
+            -10,
+            10
+          ],
+          "z": [
+            -10,
+            10
+          ]
+        }
+      },
+      {
+        "bone": "elbow.L",
+        "axes": {
+          "x": [
+            -5,
+            150
+          ],
+          "y": [
+            -10,
+            10
+          ],
+          "z": [
+            -10,
+            10
+          ]
+        }
+      },
+      {
+        "bone": "knee.R",
+        "axes": {
+          "x": [
+            -5,
+            145
+          ],
+          "y": [
+            -10,
+            10
+          ],
+          "z": [
+            -10,
+            10
+          ]
+        }
+      },
+      {
+        "bone": "elbow.R",
+        "axes": {
+          "x": [
+            -5,
+            150
+          ],
+          "y": [
+            -10,
+            10
+          ],
+          "z": [
+            -10,
+            10
+          ]
+        }
+      }
+    ]
+  }
+}

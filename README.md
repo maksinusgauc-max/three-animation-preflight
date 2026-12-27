@@ -1,6 +1,6 @@
 # Three.js Animation Preflight
 
-**New in 0.9.0:** [Modular Blender film-production pipeline](pipeline/README.md). Check short independent shots, inspect sampled motion previews, render only missing or changed frames, assemble and verify the completed film. Includes an explicit local Python adapter contract to connect further tools. Existing Three.js animation and GLB APIs remain unchanged.
+**Production pipeline:** [Modular Blender film-production pipeline](pipeline/README.md). Check short independent shots, inspect sampled motion previews, render only missing or changed frames, assemble and verify the completed film. Includes an explicit local Python adapter contract to connect further tools. Existing Three.js animation and GLB APIs remain unchanged. Includes [environment and materials](blender/environment/README.md), [CC0 human identity bank](blender/characters/README.md), [ready-made humanoid motion clips](blender/motion_clips/README.md), and a [practical existing-tool-first workflow](pipeline/TOOLCHAIN.md). See [0.10.0 character motion profiles](blender/motion_profiles/README.md) for mapped joint constraints, foot contacts and root motion preflight.
 
 ## 0.3.0 · Check your own GLB
 

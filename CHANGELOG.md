@@ -1,5 +1,12 @@
 # Changelog
 
+## 0.10.0
+
+- Add independently configurable, evaluated Blender character motion profiles, opt-in local rig settings with fail-closed output copies, and motion gates integrated in the production manifest.
+- Add independently configurable street preparation with 17 procedural meter-scale materials and non-repeated housing geometry.
+- Add an offline CC0 MakeHuman/MPFB-derived library of four distinct rigged identities and stable role casting.
+- Bundle four original CC0 ready-made Quaternius/KinemIQ FBX motion clips and verify real Blender import; provide starter profiles mapped to the four MPFB rig variants.
+
 ## 0.9.0
 
 - Add an offline shot-manifest production CLI: camera and geometry checks, sampled animated preview and contact sheet, fingerprint-bound approval, resumable native-frame rendering, assembly and decoded video/audio verification.

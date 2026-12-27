@@ -38,6 +38,10 @@ class PipelineIntegration(unittest.TestCase):
             self.assertEqual(len(status()['shots']),2)
             cli('render',expected=1)
             cli('check')
+            check_report=Path(status()['shots'][0]['cache'])/'check.json'
+            checked=json.loads(check_report.read_text())
+            self.assertTrue(checked['motion'][0]['ok'])
+            self.assertEqual(checked['motion'][0]['frames_checked'],3)
             cli('preview')
             preview_path=Path(status()['shots'][0]['cache'])/'preview.mp4'
             self.assertTrue(preview_path.is_file())
@@ -77,6 +81,12 @@ class PipelineIntegration(unittest.TestCase):
             manifest.write_text(json.dumps(c))
             cli('check','--shot','a',expected=1)
             cli('preview','--shot','a',expected=1)
+            c['shots'][0]['geometry_configs']=['good.json']
+            c['shots'][0]['motion_configs']=['bad-motion.json'];manifest.write_text(json.dumps(c))
+            cli('check','--shot','a',expected=1)
+            bad_report=json.loads((Path(status()['shots'][0]['cache'])/'check.json').read_text())
+            self.assertTrue(any(v['kind']=='root_speed' for v in bad_report['violations']))
+
 
 class PluginContract(unittest.TestCase):
     def test_registered_stage_output_fails_closed(self):

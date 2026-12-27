@@ -1,0 +1,159 @@
+{
+  "schema": 1,
+  "namespace": "STREET",
+  "seed": 71,
+  "lighting": "dusk",
+  "road": {
+    "length": 96,
+    "width": 6.4,
+    "sidewalk": 1.65,
+    "markings": true,
+    "streetlights": true
+  },
+  "houses": [
+    {
+      "id": "Red",
+      "location": [
+        -14,
+        8.8,
+        0
+      ],
+      "width": 8.2,
+      "depth": 6.6,
+      "floors": 2,
+      "facade": "brick_red",
+      "roof": "roof_tile",
+      "window_lit_fraction": 0.26
+    },
+    {
+      "id": "Plaster",
+      "location": [
+        -4,
+        9.2,
+        0
+      ],
+      "width": 7.7,
+      "depth": 7.1,
+      "floors": 3,
+      "floor_height": 2.85,
+      "facade": "plaster_warm",
+      "roof": "roof_slate",
+      "roof_style": "flat",
+      "window_lit_fraction": 0.24
+    },
+    {
+      "id": "Brown",
+      "location": [
+        6.8,
+        9.2,
+        0
+      ],
+      "width": 9.3,
+      "depth": 7.3,
+      "floors": 2,
+      "facade": "brick_brown",
+      "roof": "roof_slate",
+      "window_lit_fraction": 0.34
+    },
+    {
+      "id": "Grey",
+      "location": [
+        18,
+        8.9,
+        0
+      ],
+      "width": 9.1,
+      "depth": 6.8,
+      "floors": 1,
+      "facade": "plaster_grey",
+      "roof": "roof_tile",
+      "window_lit_fraction": 0.45
+    },
+    {
+      "id": "Opposite",
+      "location": [
+        -2,
+        -9.2,
+        0
+      ],
+      "facing_deg": 180,
+      "width": 8.8,
+      "depth": 7.1,
+      "floors": 2,
+      "facade": "plaster_grey",
+      "roof": "roof_slate",
+      "window_lit_fraction": 0.15
+    },
+    {
+      "id": "FarClay",
+      "location": [
+        -25,
+        9.3,
+        0
+      ],
+      "width": 9,
+      "depth": 7.5,
+      "floors": 2,
+      "facade": "plaster_grey",
+      "roof": "roof_slate",
+      "window_lit_fraction": 0.22
+    },
+    {
+      "id": "FarRed",
+      "location": [
+        -37,
+        9.8,
+        0
+      ],
+      "width": 10.2,
+      "depth": 7.5,
+      "floors": 3,
+      "facade": "brick_red",
+      "roof": "roof_tile",
+      "window_lit_fraction": 0.28
+    },
+    {
+      "id": "OppFar",
+      "location": [
+        -14,
+        -9.6,
+        0
+      ],
+      "facing_deg": 180,
+      "width": 9.2,
+      "depth": 7,
+      "floors": 2,
+      "facade": "brick_brown",
+      "roof": "roof_slate",
+      "window_lit_fraction": 0.22
+    },
+    {
+      "id": "OppLast",
+      "location": [
+        -27,
+        -9.8,
+        0
+      ],
+      "facing_deg": 180,
+      "width": 10.5,
+      "depth": 8.0,
+      "floors": 2,
+      "facade": "plaster_warm",
+      "roof": "roof_tile",
+      "window_lit_fraction": 0.2
+    }
+  ],
+  "camera": {
+    "position": [
+      24,
+      -4.3,
+      1.8
+    ],
+    "target": [
+      0,
+      8.4,
+      3.8
+    ],
+    "lens_mm": 30
+  }
+}

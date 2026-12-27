@@ -6,6 +6,7 @@ sys.path.insert(0,str(ROOT/'pipeline'))
 sys.path.insert(0,str(ROOT/'blender'))
 from produce import write_json, lock, frame_valid, png_valid
 from preflight import check_scene
+from motion_guard import check_motion
 
 def camera_at(s,cam,f):
     s.frame_set(f);bpy.context.view_layer.update()
@@ -39,9 +40,14 @@ def run(job):
             config=json.loads(Path(path).read_text(encoding='utf-8'))
             config['frames']={'start':a,'end':b,'step':1}
             rec=check_scene(config);reports.append(rec)
-        result['geometry']=reports;result['geometry_exempt_reason']=job['geometry_exempt_reason']
-        result['ok']=all(x.get('ok') is True for x in reports)
-        if not result['ok']:result['violations']=[v for r in reports for v in r.get('violations',[])]
+        motion=[]
+        for path in job.get('motion_configs',[]):
+            config=json.loads(Path(path).read_text(encoding='utf-8'))
+            config['frames']={'start':a,'end':b,'step':1}
+            motion.append(check_motion(config))
+        result['geometry']=reports;result['motion']=motion;result['geometry_exempt_reason']=job['geometry_exempt_reason']
+        result['ok']=all(x.get('ok') is True for x in reports+motion)
+        if not result['ok']:result['violations']=[v for r in reports+motion for v in r.get('violations',[])]
         return result
     w,h=job['resolution'];s.render.resolution_x=w;s.render.resolution_y=h;s.render.resolution_percentage=100
     s.render.fps=job['fps'];s.render.fps_base=1;s.render.image_settings.file_format='PNG';s.render.image_settings.color_mode='RGB'

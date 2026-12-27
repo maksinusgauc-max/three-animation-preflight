@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.10.1
+
+- Preserve linked-mesh rejection in the environment material stage on Blender 4.0, whose mesh ID does not expose is_editable.
+
 ## 0.10.0
 
 - Add independently configurable, evaluated Blender character motion profiles, opt-in local rig settings with fail-closed output copies, and motion gates integrated in the production manifest.

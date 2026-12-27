@@ -104,7 +104,8 @@ def validate_config(raw):
         obj=bpy.data.objects.get(target)
         if obj is None or obj.type!="MESH" or scene.objects.get(target)!=obj:raise ValueError(f"mesh target not found in current scene: {target!r}")
         if not isinstance(preset,str) or preset not in PRESETS:raise ValueError(f"unknown material preset: {preset!r}")
-        if obj.library or obj.data.library or not obj.data.is_editable:raise ValueError(f"cannot edit linked mesh target: {target!r}")
+        # Blender 4.0 has no ID.is_editable; linked object/mesh IDs are still rejected.
+        if obj.library or obj.data.library or not getattr(obj.data,"is_editable",True):raise ValueError(f"cannot edit linked mesh target: {target!r}")
         if preset in DIRECTIONAL and not unit_transform(obj):raise ValueError(f"directional material needs applied unit world scale: {target!r}")
         norm["assign_materials"].append({"object":target,"preset":preset})
     if "camera" in raw:

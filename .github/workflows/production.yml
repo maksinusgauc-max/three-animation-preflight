@@ -23,7 +23,7 @@ jobs:
       LIBGL_ALWAYS_SOFTWARE: '1'
     steps:
       - uses: actions/checkout@v4
-      - run: sudo apt-get update && sudo apt-get install -y blender ffmpeg xvfb xauth libgl1-mesa-dri
+      - run: sudo apt-get update && sudo apt-get install -y blender ffmpeg xvfb xauth libgl1-mesa-dri python3-numpy
       - run: xvfb-run -a python3 -m unittest -v pipeline.test_pipeline
       - run: xvfb-run -a blender -b -t 1 --python-exit-code 2 --python blender/test_motion.py
       - run: xvfb-run -a python3 blender/test_motion_cli.py

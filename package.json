@@ -1,6 +1,6 @@
 {
   "name": "three-animation-preflight",
-  "version": "0.10.1",
+  "version": "0.10.2",
   "description": "Catch Three.js animation collisions before exporting a render.",
   "type": "module",
   "exports": "./src/index.mjs",

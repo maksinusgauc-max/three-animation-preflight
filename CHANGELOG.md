@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.10.2
+
+- Install the distro Blender FBX importer's NumPy dependency in Ubuntu integration CI. No change to motion assets or validation.
+
 ## 0.10.1
 
 - Preserve linked-mesh rejection in the environment material stage on Blender 4.0, whose mesh ID does not expose is_editable.

@@ -1,0 +1,27 @@
+name: Blender production integration
+on:
+  push:
+    paths:
+      - 'pipeline/**'
+      - 'blender/**'
+      - 'media/**'
+      - '.github/workflows/production.yml'
+  pull_request:
+    paths:
+      - 'pipeline/**'
+      - 'blender/**'
+      - 'media/**'
+      - '.github/workflows/production.yml'
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  integration:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    env:
+      LIBGL_ALWAYS_SOFTWARE: '1'
+    steps:
+      - uses: actions/checkout@v4
+      - run: sudo apt-get update && sudo apt-get install -y blender ffmpeg xvfb xauth libgl1-mesa-dri
+      - run: xvfb-run -a python3 -m unittest -v pipeline.test_pipeline

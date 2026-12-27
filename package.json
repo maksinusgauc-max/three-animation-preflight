@@ -1,6 +1,6 @@
 {
   "name": "three-animation-preflight",
-  "version": "0.8.0",
+  "version": "0.9.0",
   "description": "Catch Three.js animation collisions before exporting a render.",
   "type": "module",
   "exports": "./src/index.mjs",
@@ -25,7 +25,10 @@
     "README.md",
     "studio",
     "blender",
-    "media"
+    "media",
+    "pipeline",
+    "!**/__pycache__/**",
+    "!**/*.pyc"
   ],
   "license": "MIT",
   "devDependencies": {

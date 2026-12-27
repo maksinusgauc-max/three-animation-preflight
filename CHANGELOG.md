@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.9.0
+
+- Add an offline shot-manifest production CLI: camera and geometry checks, sampled animated preview and contact sheet, fingerprint-bound approval, resumable native-frame rendering, assembly and decoded video/audio verification.
+- Add an explicit Python adapter registry and fail-closed stage chaining for future tool integrations.
+- Include real two-shot integration tests; no proprietary project assets or network services.
+
 ## 0.8.0
 
 - Add opt-in Blender anatomical-region profiles with explicit calibrated geometric expectations, neutral symmetry, evaluated bone/vertex landmarks, bidirectional seam coverage and labelled distal topology/overlap rules.

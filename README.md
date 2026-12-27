@@ -1,5 +1,7 @@
 # Three.js Animation Preflight
 
+**New in 0.9.0:** [Modular Blender film-production pipeline](pipeline/README.md). Check short independent shots, inspect sampled motion previews, render only missing or changed frames, assemble and verify the completed film. Includes an explicit local Python adapter contract to connect further tools. Existing Three.js animation and GLB APIs remain unchanged.
+
 ## 0.3.0 · Check your own GLB
 
 Open the standalone **preflight.html** in a recent desktop browser. It works offline and processes the selected file on this device. Choose a clip and two independent mesh nodes or groups. Select a sampling rate, run the scan, scrub the highlighted ranges, switch projection or export JSON. The Russian-language studio ships with a built-in two-clip example. To rebuild it from source, run `npm ci`, then `npm run studio`.
